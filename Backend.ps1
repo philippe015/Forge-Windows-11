@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner')][string]$Action,
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo')][string]$Action,
  [Parameter(Mandatory=$true)][string]$Destination
 )
 $ErrorActionPreference='Stop'
@@ -27,14 +27,30 @@ function AssertStopped {
   if(($proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)) -or ($proc.CommandLine -and $proc.CommandLine.IndexOf($root,[StringComparison]::OrdinalIgnoreCase) -ge 0)){throw 'Fermez Forge et sa console avant la maintenance.'}
  }
 }
+$languageFile=Join-Path $Destination 'forge-language.txt'
+function SaveLanguage([string]$Language){
+ [IO.File]::WriteAllText($languageFile,$Language,[Text.Encoding]::ASCII)
+}
 function SetForgeLanguage([string]$Language) {
+ if(-not (ValidForge)){
+  SaveLanguage $Language
+  Write-Host 'Langue mémorisée : elle sera appliquée pendant l''installation de Forge.'
+  return
+ }
  AssertStopped
- if(-not (ValidForge)){throw 'Installez Forge avant de changer la langue.'}
- $paths=@((Join-Path $root 'system\python\python.exe'),(Join-Path $root 'webui\venv\Scripts\python.exe'))
- $python=$paths | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
- if(-not $python){throw 'Python embarque introuvable. Verifiez votre installation Forge.'}
- & $python (Join-Path $PSScriptRoot 'localization_fr.py') --webui (Join-Path $root 'webui') --lang $Language
- if($LASTEXITCODE -ne 0){throw 'Configuration de langue echouee. Consultez le journal.'}
+ & (Join-Path $PSScriptRoot 'ForgeSettings.ps1') -Webui (Join-Path $root 'webui') -Action $Language
+ SaveLanguage $Language
+}
+function SetPhoto([string]$Mode){
+ if(-not (ValidForge)){throw 'Installez Forge avant le profil photo.'}
+ AssertStopped
+ $memory=8192
+ try {
+  $smi=Get-Command nvidia-smi.exe -ErrorAction Stop
+  $v=@(& $smi.Source --query-gpu=memory.total --format=csv,noheader,nounits | ForEach-Object {if($_ -match '^\s*\d+\s*$'){[int]$_.Trim()}})
+  if($v.Count){$memory=($v | Measure-Object -Minimum).Minimum}
+ }catch{}
+ & (Join-Path $PSScriptRoot 'ForgeSettings.ps1') -Webui (Join-Path $root 'webui') -Action $Mode -VramMiB $memory
 }
 function InstallAssistant {
  AssertStopped
@@ -102,7 +118,17 @@ try {
  $lock=[IO.File]::Open((Join-Path $Destination 'maintenance.lock'),'OpenOrCreate','ReadWrite','None')
  Start-Transcript -Path $log -Append | Out-Null
  switch($Action){
-  Install {InstallForge;SetForgeLanguage 'fr'}
+  Install {
+   $fresh=-not (ValidForge)
+   InstallForge
+   $lang='fr'
+   if(Test-Path -LiteralPath $languageFile){$saved=[IO.File]::ReadAllText($languageFile).Trim();if($saved -in @('fr','en')){$lang=$saved}}
+   if($fresh -or (Test-Path -LiteralPath $languageFile)){
+    try{SetForgeLanguage $lang}catch{Write-Warning "Forge installé, mais langue non appliquée : $_"}
+   }
+   if($fresh){try{SetPhoto 'photo-default'}catch{Write-Warning "Forge installé, mais profil photo non appliqué : $_"}}
+  }
+  Photo {SetPhoto 'photo'}
   Assistant {InstallAssistant}
   French {SetForgeLanguage 'fr'}
   English {SetForgeLanguage 'en'}

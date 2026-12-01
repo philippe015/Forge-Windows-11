@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
-foreach($file in @('Backend.ps1','Manager.ps1','build-windows.ps1')){
+foreach($file in @('Backend.ps1','Manager.ps1','ForgeSettings.ps1','build-windows.ps1')){
  $tokens=$null;$errors=$null
  [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $file),[ref]$tokens,[ref]$errors)
  if($errors.Count){throw ($errors | Out-String)}

@@ -13,11 +13,13 @@ def make_parameters(prompt, negative, style, profile, expert=False, width=768, h
         raise ValueError("Ajoutez une description.")
     size, count = PROFILES[profile]
     if not expert:
-        width, height, steps, cfg, seed = size, size, count, 7, -1
+        width, height, steps, cfg, seed = size, size, count, 6 if style == 'Photoréalisme' else 7, -1
     width,height,steps,seed=map(int,(width,height,steps,seed))
     if not (256 <= width <= 1536 and 256 <= height <= 1536 and width%8==height%8==0 and 1<=steps<=80 and 1<=float(cfg)<=20 and -1<=seed<=4294967295):
         raise ValueError("Réglages hors limites.")
     styled = ", ".join(filter(None, (prompt.strip(), STYLES[style])))
+    if style == 'Photoréalisme' and not negative.strip():
+        negative = 'cartoon, illustration, CGI, plastic skin, blurry, distorted anatomy, oversaturated, watermark'
     return f"{styled}\nNegative prompt: {negative.strip()}\nSteps: {steps}, CFG scale: {float(cfg):g}, Seed: {seed}, Size: {width}x{height}, Batch size: 1"
 def target_size(width,height):
     if min(width,height)<=0: raise ValueError("Dimensions invalides")
@@ -31,5 +33,7 @@ def self_test():
     s=make_parameters("a forest","blur","Paysage","8 Go / SDXL")
     assert "768x768" in s and "wide landscape" in s and "Negative prompt: blur" in s
     assert "1024x512" in make_parameters("test","","Naturel","8 Go / SDXL",True,1024,512,30,6,42)
+    photo=make_parameters('a forest','','Photoréalisme','8 Go / SDXL')
+    assert 'CFG scale: 6' in photo and 'cartoon' in photo
     print("Creation assistant tests passed")
 if __name__=="__main__": self_test()

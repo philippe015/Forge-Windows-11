@@ -42,6 +42,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Creation assistant tests failed' }
           python -m py_compile .\forge_fr_assistant.py
           if ($LASTEXITCODE -ne 0) { throw 'Assistant syntax invalid' }
+      - name: Test native Windows settings and first-install photo profile
+        shell: powershell
+        run: .\ForgeSettings.ps1 -Webui . -SelfTest
       - name: Parse scripts and build
         shell: powershell
         run: .\build-windows.ps1
@@ -74,10 +77,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.4.0
+          tag=v0.4.1
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "French creation assistant. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "French first-install fix and default photo profile. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi

@@ -76,7 +76,7 @@ def tab():
         btn=gr.Button("Traduire localement")
         en=gr.Textbox(label="Description anglaise (modifiable)",lines=4)
         enneg=gr.Textbox(label="Description négative anglaise (modifiable)",lines=2)
-        style=gr.Dropdown(list(core.STYLES),value="Naturel",label="Style")
+        style=gr.Dropdown(list(core.STYLES),value="Photoréalisme",label="Style")
         profile=gr.Dropdown(list(core.PROFILES),value="8 Go / SDXL",label="Profil GPU indicatif")
         expert=gr.Checkbox(label="Mode expert",value=False)
         with gr.Row(visible=False) as expert_row:

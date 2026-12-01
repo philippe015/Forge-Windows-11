@@ -1,8 +1,13 @@
-# Forge Windows 11 — v0.4.0 FR Preview
+# Forge Windows 11 — v0.4.1 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
 
-## Nouveau : Assistant FR (v0.4.0)
+## Correctif v0.4.1 — démarrage photoréaliste
+L'activation FR ne dépend plus de Python : si Forge est absent, la langue est mémorisée puis appliquée à l'installation. Les fichiers JSON sont écrits en UTF-8 sans BOM, avec sauvegarde. Une erreur de langue ne bloque plus une installation du moteur réussie. Sur une nouvelle installation, le profil photo est ajouté si ui-config.json n'existe pas. Pour une installation existante, fermez Forge et cliquez sur **Appliquer le profil photoréaliste au démarrage** ; cette action modifie les valeurs photo seulement et conserve une sauvegarde ui-config.json.before-forge-photo. Les autres paramètres restent intacts.
+Profil indicatif : 512 px / 22 étapes sous 7 Go ; 768 px / 28 étapes pour 7–10 Go ; 1024 px / 28 étapes à partir de 11 Go. CFG 6, DPM++ 2M, Karras, batch 1, haute résolution désactivée, prompts photo positifs et négatifs. Sélectionnez un checkpoint SDXL Base ou SD 1.5 selon le matériel. Le profil ne télécharge pas de modèle et ne garantit pas le photoréalisme. L'assistant FR démarre également sur le style Photoréalisme.
+Tests utilisateur v0.4.0 : démarrage Forge réussi, erreur d'activation FR au début de l'installation signalée ; message exact non fourni. Correctif à valider en conditions réelles.
+
+## Assistant FR (v0.4.1)
 1. Fermez Forge. Lancez le gestionnaire, sélectionnez le dossier parent de Forge, cliquez sur **Installer / actualiser Assistant FR** (installe uniquement SentencePiece si nécessaire), puis relancez Forge.
 2. Ouvrez l'onglet **Assistant FR**. Téléchargez le traducteur OPUS-MT (Apache 2.0, environ 301 Mo) une fois. Les traductions ultérieures sont locales, sur CPU.
 3. Saisissez vos descriptions positives et négatives, traduisez et vérifiez le texte anglais, choisissez un style et profil GPU, préparez les réglages puis envoyez-les vers Texte vers image. Cliquez sur Générer dans Forge. Les profils sont des suggestions, pas des garanties de VRAM ; choisissez le checkpoint approprié. Mode expert : taille, étapes, CFG, graine.
@@ -30,7 +35,7 @@ Forge gère sa mémoire automatiquement. Conseils non benchmarkés.
 
 ## Compilation
 Installer Inno Setup 6 puis exécuter dans PowerShell : `powershell -NoProfile -ExecutionPolicy Bypass -File .\build-windows.ps1`.
-Résultat attendu : dist/Forge-Windows-11-Setup.exe (non signé). La v0.4.0 FR nécessite encore une validation Windows et GPU réelle. La v0.1.0 a été testée avec succès par le propriétaire du dépôt.
+Résultat attendu : dist/Forge-Windows-11-Setup.exe (non signé). La v0.4.1 FR nécessite encore une validation Windows et GPU réelle. La v0.1.0 a été testée avec succès par le propriétaire du dépôt.
 
 ## EN — Quick start
 Extract the source ZIP, run Installer.cmd, choose the parent data folder, install Forge, download a model after reviewing its license, then launch Forge. Internet is needed for installation and updates. Existing models and images are retained. The optional Inno Setup build creates an unsigned installer. GPU generation has not yet been validated for this preview.
