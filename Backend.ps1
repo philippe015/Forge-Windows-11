@@ -1,0 +1,99 @@
+﻿param(
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15')][string]$Action,
+ [Parameter(Mandatory=$true)][string]$Destination
+)
+$ErrorActionPreference='Stop'
+$ProgressPreference='SilentlyContinue'
+$Destination=[IO.Path]::GetFullPath($Destination)
+$root=Join-Path $Destination 'Forge'
+$ready=Join-Path $Destination 'installation.ok'
+$log=Join-Path $Destination 'maintenance.log'
+New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+$lock=$null
+function Download([string]$Url,[string]$Path) {
+ $part="$Path.part"
+ & curl.exe --fail --location --retry 3 --output $part $Url
+ if($LASTEXITCODE -ne 0){throw "Téléchargement échoué : $Url"}
+ Move-Item -LiteralPath $part -Destination $Path -Force
+}
+function FreeSpace([long]$Bytes){
+ $drive=(Get-Item -LiteralPath $Destination).PSDrive
+ if($null -ne $drive.Free -and $drive.Free -lt $Bytes){throw 'Espace disque insuffisant.'}
+}
+function ValidForge { (Test-Path -LiteralPath (Join-Path $root 'run.bat')) -and (Test-Path -LiteralPath (Join-Path $root 'update.bat')) -and (Test-Path -LiteralPath (Join-Path $root 'webui\launch.py')) }
+function AssertStopped {
+ $procs=Get-CimInstance Win32_Process -Filter "Name = 'python.exe' OR Name = 'pythonw.exe'"
+ foreach($proc in $procs){
+  if(($proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)) -or ($proc.CommandLine -and $proc.CommandLine.IndexOf($root,[StringComparison]::OrdinalIgnoreCase) -ge 0)){throw 'Fermez Forge et sa console avant la maintenance.'}
+ }
+}
+function UpdateForge {
+ AssertStopped
+ Push-Location -LiteralPath $root
+ try { & cmd.exe /d /c update.bat; if($LASTEXITCODE -ne 0){throw "Mise à jour échouée ($LASTEXITCODE)."} } finally { Pop-Location }
+ if(-not (ValidForge)){throw 'Installation incomplète après mise à jour.'}
+ New-Item -ItemType File -Path $ready -Force | Out-Null
+}
+function InstallForge {
+ if(ValidForge){ Write-Host 'Forge existe déjà : conservation de cette installation.'; return }
+ if(Test-Path -LiteralPath $root){throw 'Dossier Forge incomplet. Utilisez Réparer, ou choisissez un autre dossier.'}
+ FreeSpace 25GB
+ if(-not [Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Version.Build -lt 22000){throw 'Windows 11 x64 requis.'}
+ if(-not (Get-CimInstance Win32_VideoController | Where-Object Name -Match 'NVIDIA')){throw 'Carte NVIDIA requise pour cette édition.'}
+ $archive=Join-Path $Destination 'forge.7z'
+ $stage=Join-Path $Destination ('extraction-'+[guid]::NewGuid().ToString('N'))
+ if(-not (Test-Path -LiteralPath $archive)){
+  Write-Host 'Téléchargement du paquet officiel Forge...'
+  Download 'https://github.com/lllyasviel/stable-diffusion-webui-forge/releases/download/latest/webui_forge_cu121_torch231.7z' $archive
+ }
+ New-Item -ItemType Directory -Path $stage | Out-Null
+ & tar.exe -xf $archive -C $stage
+ if($LASTEXITCODE -ne 0){throw "Extraction échouée. Archive conservée : $archive"}
+ $runs=@(Get-ChildItem -LiteralPath $stage -Filter run.bat -File -Recurse | Where-Object {Test-Path -LiteralPath (Join-Path $_.DirectoryName 'update.bat')})
+ if($runs.Count -ne 1){throw 'Structure du paquet inattendue.'}
+ Move-Item -LiteralPath $runs[0].DirectoryName -Destination $root
+ UpdateForge
+ Remove-Item -LiteralPath $archive -Force
+ if((Test-Path -LiteralPath $stage) -and -not (Get-ChildItem -LiteralPath $stage -Force)){Remove-Item -LiteralPath $stage}
+}
+function AddModel([string]$Repo,[string]$Name,[string]$Hash,[long]$Bytes){
+ if(-not (ValidForge)){throw 'Installez Forge avant les modèles.'}
+ $dir=Join-Path $root 'webui\models\Stable-diffusion'
+ New-Item -ItemType Directory -Path $dir -Force | Out-Null
+ $model=Join-Path $dir $Name
+ if(Test-Path -LiteralPath $model){
+  if((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash -eq $Hash){Write-Host 'Modèle déjà installé et vérifié.';return}
+  throw 'Un fichier du même nom existe avec une empreinte différente. Aucun écrasement.'
+ }
+ FreeSpace $Bytes
+ $pending="$model.download"
+ Download "https://huggingface.co/$Repo/resolve/main/$Name" $pending
+ if((Get-FileHash -LiteralPath $pending -Algorithm SHA256).Hash -ne $Hash){throw 'SHA256 incorrect. Modèle non installé.'}
+ Move-Item -LiteralPath $pending -Destination $model
+}
+$rc=0
+try {
+ $lock=[IO.File]::Open((Join-Path $Destination 'maintenance.lock'),'OpenOrCreate','ReadWrite','None')
+ Start-Transcript -Path $log -Append | Out-Null
+ switch($Action){
+  Install {InstallForge}
+  Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge}
+  Repair {
+   AssertStopped
+   if(ValidForge){UpdateForge}
+   else {
+    $backup=$null
+    if(Test-Path -LiteralPath $root){$backup=Join-Path $Destination ('Forge-backup-'+[guid]::NewGuid().ToString('N'));Move-Item -LiteralPath $root -Destination $backup;Write-Host "Ancien dossier conservé : $backup"}
+    try {InstallForge} catch {Write-Host 'Réinstallation échouée ; sauvegarde intacte.';throw}
+    if($backup){Write-Host 'Restaurez manuellement models, outputs et paramètres depuis la sauvegarde si nécessaire.'}
+   }
+  }
+  SDXL {AddModel 'stabilityai/stable-diffusion-xl-base-1.0' 'sd_xl_base_1.0.safetensors' '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' 9GB}
+  SD15 {AddModel 'stable-diffusion-v1-5/stable-diffusion-v1-5' 'v1-5-pruned-emaonly.safetensors' '6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa' 6GB}
+ }
+ Write-Host 'Opération terminée.' -ForegroundColor Green
+} catch {Write-Host "ERREUR : $_" -ForegroundColor Red;$rc=1} finally {
+ try {Stop-Transcript | Out-Null} catch {}
+ if($lock){$lock.Dispose()}
+}
+exit $rc
