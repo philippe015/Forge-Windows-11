@@ -1,0 +1,36 @@
+﻿[Setup]
+AppId=ForgeWindows11Community
+AppName=Forge Windows 11
+AppVersion=0.2.0
+AppPublisher=Forge Windows 11 Community
+DefaultDirName={localappdata}\Forge-Windows-11
+DefaultGroupName=Forge Windows 11
+PrivilegesRequired=lowest
+MinVersion=10.0.22000
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=dist
+OutputBaseFilename=Forge-Windows-11-Setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayName=Forge Windows 11 - Gestionnaire
+[Languages]
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+[Tasks]
+Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; Flags: checkedonce
+[Files]
+Source: "Manager.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "Backend.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "README.md"; DestDir: "{app}\manager"; Flags: ignoreversion
+[Icons]
+Name: "{group}\Forge IA locale"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"
+Name: "{userdesktop}\Forge IA locale - Gestionnaire"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"; Tasks: desktopicon
+[Run]
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; Description: "Ouvrir le gestionnaire Forge"; Flags: postinstall nowait skipifsilent
+[Code]
+function InitializeUninstall(): Boolean;
+begin
+  Result := MsgBox('Le gestionnaire sera supprimé. Le moteur Forge, les modèles et les images resteront sur le disque. Continuer ?', mbConfirmation, MB_YESNO) = IDYES;
+end;
