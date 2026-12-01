@@ -45,6 +45,13 @@ jobs:
       - name: Test native Windows settings and first-install photo profile
         shell: powershell
         run: .\ForgeSettings.ps1 -Webui . -SelfTest
+      - name: Test native photo presets
+        shell: powershell
+        run: |
+          python .\photo_presets_core.py
+          if ($LASTEXITCODE -ne 0) { throw 'Photo preset tests failed' }
+          python -m py_compile .\forge_photo_presets.py
+          if ($LASTEXITCODE -ne 0) { throw 'Preset extension syntax invalid' }
       - name: Parse scripts and build
         shell: powershell
         run: .\build-windows.ps1
@@ -77,10 +84,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.4.1
+          tag=v0.5.0
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "French first-install fix and default photo profile. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Native photo preset selector, French edition. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi

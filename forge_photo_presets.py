@@ -1,0 +1,78 @@
+"""Native Forge txt2img controls. No network calls or model changes."""
+from pathlib import Path
+import importlib.util
+import gradio as gr
+from modules import scripts
+spec=importlib.util.spec_from_file_location("forge_photo_core",Path(__file__).resolve().parent.parent/"photo_presets_core.py")
+core=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(core)
+IDS={
+    "txt2img_prompt":"prompt","txt2img_neg_prompt":"negative",
+    "txt2img_width":"width","txt2img_height":"height",
+    "txt2img_steps":"steps","txt2img_cfg_scale":"cfg",
+    "txt2img_sampling":"sampler","txt2img_scheduler":"scheduler",
+    "txt2img_batch_count":"batch_count","txt2img_batch_size":"batch_size",
+    "txt2img_hr-checkbox":"hires","txt2img_hr_scale":"scale",
+    "txt2img_denoising_strength":"denoise","txt2img_hires_steps":"hires_steps",
+    "txt2img_hr_upscaler":"upscaler",
+}
+KEYS=list(IDS.values())
+def choices(component):
+    return [x[1] if isinstance(x,(tuple,list)) else x for x in getattr(component,"choices",[])]
+class Script(scripts.Script):
+    section=None
+    def __init__(self):
+        self.components={}
+        self.controls=None
+        self.bound=False
+    def title(self): return "Presets photo FR"
+    def show(self,is_img2img):
+        if is_img2img: return False
+        self.components={}
+        self.controls=None
+        self.bound=False
+        return scripts.AlwaysVisible
+    def after_component(self,component,**kwargs):
+        if getattr(self,"is_img2img",False): return
+        key=IDS.get(getattr(component,"elem_id",None))
+        if key:
+            self.components[key]=component
+            self.try_bind()
+    def ui(self,is_img2img):
+        if is_img2img:return []
+        with gr.Accordion("Presets photo réaliste",open=True):
+            gr.Markdown("Choisissez un preset et appliquez-le. Votre description reste en place. Pour SDXL, privilégiez RealVisXL ou Juggernaut XL ; pour SD 1.5, Realistic Vision. Le modèle actif ne change pas.")
+            preset=gr.Dropdown(list(core.PRESETS),value="Général",label="Preset photo")
+            family=gr.Dropdown(["SDXL","SDXL - VRAM limitée","SD 1.5"],value="SDXL - VRAM limitée",label="Famille du modèle actif")
+            hires=gr.Checkbox(value=False,label="Amélioration haute résolution 1,5× (facultative)")
+            apply=gr.Button("Appliquer le preset photo",interactive=False)
+            status=gr.Textbox(value="Connexion aux réglages Forge…",label="État du preset",interactive=False)
+            for component in (preset,family,hires,status):
+                component.do_not_save_to_config=True
+        self.controls=(preset,family,hires,apply,status)
+        self.try_bind()
+        return []
+    def try_bind(self):
+        if self.bound or self.controls is None or not all(k in self.components for k in KEYS): return
+        preset,family,hires,button,status=self.controls
+        components=self.components.copy()
+        def apply_settings(name,model,high,prompt,negative):
+            try:
+                values=core.settings(name,model,prompt,negative,high)
+                if values["sampler"] not in choices(components["sampler"]) or values["scheduler"] not in choices(components["scheduler"]):
+                    raise ValueError("DPM++ 2M SDE ou Karras indisponible. Vérifiez la configuration des échantillonneurs.")
+                if high:
+                    available=choices(components["upscaler"])
+                    up=next((x for x in ("R-ESRGAN 4x+","4x-UltraSharp") if x in available),None)
+                    if not up: raise ValueError("Aucun agrandisseur compatible. Décochez haute résolution.")
+                    values["upscaler"]=up
+                result=[gr.update(value=values[k]) if k in values else gr.update() for k in KEYS]
+                message=f"{name} : {values['width']} × {values['height']}, {values['steps']} étapes, CFG {values['cfg']}, DPM++ 2M SDE / Karras."
+                if high: message+=" Haute résolution 1,5× ; premier téléchargement de poids possible."
+                return result+[message]
+            except Exception as exc:
+                return [gr.update() for _ in KEYS]+[str(exc)]
+        button.click(apply_settings,inputs=[preset,family,hires,components["prompt"],components["negative"]],outputs=[components[k] for k in KEYS]+[status],show_progress=False)
+        button.interactive=True
+        status.value="Prêt. Sélectionnez un preset, puis cliquez sur Appliquer."
+        self.bound=True

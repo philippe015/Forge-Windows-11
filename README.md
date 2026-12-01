@@ -1,6 +1,11 @@
-# Forge Windows 11 — v0.4.1 FR Preview
+# Forge Windows 11 — v0.5.0 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Presets photo réaliste (v0.5.0)
+Dans **Texte vers image**, section génération (près des scripts), ouvrez **Presets photo réaliste**, choisissez Général, Portrait, Paysage, Nuit / Ville, Intérieur ou Noël / Illuminations. Sélectionnez la famille correspondant au checkpoint (SDXL, SDXL - VRAM limitée, SD 1.5), puis cliquez sur **Appliquer le preset photo**. Les réglages et les suffixes photo sont appliqués aux champs existants, sans effacer le sujet ni le prompt négatif personnel. Les suffixes ajoutés par les presets sont remplaçables et ne s'accumulent pas. Haute résolution 1,5× facultative, débruitage 0,25 et 12 étapes ; désactivée par défaut. Le checkpoint et la graine ne sont pas modifiés. Pour le photoréalisme, utiliser RealVisXL, Juggernaut XL ou Realistic Vision selon la famille. Les presets sont indicatifs, non benchmarkés.
+L'installation ou le lancement depuis le nouveau gestionnaire installe automatiquement l'extension sans dépendance ni téléchargement supplémentaire. Fermez Forge avant la première activation. Bouton manuel **Installer / actualiser les presets photo** disponible.
+CI vérifie la logique des presets et leur syntaxe ; l'affichage, l'application des champs natifs et la génération restent à tester sur Forge réel.
 
 ## Correctif v0.4.1 — démarrage photoréaliste
 L'activation FR ne dépend plus de Python : si Forge est absent, la langue est mémorisée puis appliquée à l'installation. Les fichiers JSON sont écrits en UTF-8 sans BOM, avec sauvegarde. Une erreur de langue ne bloque plus une installation du moteur réussie. Sur une nouvelle installation, le profil photo est ajouté si ui-config.json n'existe pas. Pour une installation existante, fermez Forge et cliquez sur **Appliquer le profil photoréaliste au démarrage** ; cette action modifie les valeurs photo seulement et conserve une sauvegarde ui-config.json.before-forge-photo. Les autres paramètres restent intacts.

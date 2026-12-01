@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo')][string]$Action,
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo','Presets','Launch')][string]$Action,
  [Parameter(Mandatory=$true)][string]$Destination
 )
 $ErrorActionPreference='Stop'
@@ -51,6 +51,25 @@ function SetPhoto([string]$Mode){
   if($v.Count){$memory=($v | Measure-Object -Minimum).Minimum}
  }catch{}
  & (Join-Path $PSScriptRoot 'ForgeSettings.ps1') -Webui (Join-Path $root 'webui') -Action $Mode -VramMiB $memory
+}
+function InstallPresets {
+ if(-not (ValidForge)){throw 'Installez Forge avant ses presets.'}
+ $dir=Join-Path $root 'webui\extensions\forge-photo-presets-fr'
+ $pairs=@(
+  @('photo_presets_core.py','photo_presets_core.py'),
+  @('forge_photo_presets.py','scripts\forge_photo_presets.py')
+ )
+ $changed=$false
+ foreach($pair in $pairs){
+  $source=Join-Path $PSScriptRoot $pair[0]
+  $target=Join-Path $dir $pair[1]
+  if(-not (Test-Path -LiteralPath $target) -or (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $target).Hash){$changed=$true}
+ }
+ if(-not $changed){return}
+ AssertStopped
+ New-Item -ItemType Directory -Force -Path (Join-Path $dir 'scripts') | Out-Null
+ foreach($pair in $pairs){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $pair[0]) -Destination (Join-Path $dir $pair[1]) -Force}
+ Write-Host 'Presets photo FR installés. Ils apparaissent dans Texte vers image.'
 }
 function InstallAssistant {
  AssertStopped
@@ -127,12 +146,16 @@ try {
     try{SetForgeLanguage $lang}catch{Write-Warning "Forge installé, mais langue non appliquée : $_"}
    }
    if($fresh){try{SetPhoto 'photo-default'}catch{Write-Warning "Forge installé, mais profil photo non appliqué : $_"}}
+   try{InstallPresets}catch{Write-Warning "Forge installé, mais presets non appliqués : $_"}
   }
   Photo {SetPhoto 'photo'}
+  Presets {InstallPresets}
+  Launch {InstallPresets}
+
   Assistant {InstallAssistant}
   French {SetForgeLanguage 'fr'}
   English {SetForgeLanguage 'en'}
-  Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge}
+  Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge;InstallPresets}
   Repair {
    AssertStopped
    if(ValidForge){UpdateForge}
