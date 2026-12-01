@@ -23,6 +23,22 @@ IDS={
     "txt2img_hr_upscaler":"upscaler",
 }
 KEYS=list(IDS.values())
+OPTIONAL_IDS={"txt2img_hr_resize_x":"hr_x","txt2img_hr_resize_y":"hr_y","txt2img_hr_cfg":"hr_cfg","hr_sampler":"hr_sampler","hr_scheduler":"hr_scheduler"}
+def resolve_model(model):
+    detected=""
+    if model=="Automatique":
+        try:
+            import torch
+            memory=int(torch.cuda.get_device_properties(torch.cuda.current_device()).total_memory/1048576) if torch.cuda.is_available() else None
+        except Exception: memory=None
+        model,detected=core.detect_family(shared.opts.sd_model_checkpoint,memory)
+    return model,detected
+def calculate(name,model,high,quality,fmt,enrich,prompt="",negative=""):
+    model,detected=resolve_model(model)
+    if high and model=="SDXL - VRAM limitée":
+        raise ValueError("VRAM limitée : utilisez le Studio photo pour agrandir séparément.")
+    values=core.settings(name,model,prompt,negative,high,quality,fmt,enrich,detected)
+    return values,core.describe(name,model,values,quality,high,detected)
 def choices(component):
     return [x[1] if isinstance(x,(tuple,list)) else x for x in getattr(component,"choices",[])]
 class Script(scripts.Script):
@@ -40,7 +56,7 @@ class Script(scripts.Script):
         return scripts.AlwaysVisible
     def after_component(self,component,**kwargs):
         if getattr(self,"is_img2img",False): return
-        key=IDS.get(getattr(component,"elem_id",None))
+        key=IDS.get(getattr(component,"elem_id",None)) or OPTIONAL_IDS.get(getattr(component,"elem_id",None))
         if key:
             self.components[key]=component
             self.try_bind()
@@ -50,9 +66,17 @@ class Script(scripts.Script):
             gr.Markdown("Choisissez un preset et appliquez-le. Votre description reste en place. Pour SDXL, privilégiez RealVisXL ou Juggernaut XL ; pour SD 1.5, Realistic Vision. Le modèle actif ne change pas.")
             preset=gr.Dropdown(list(core.PRESETS),value="Général",label="Preset photo")
             family=gr.Dropdown(["Automatique","SDXL","SDXL - VRAM limitée","SD 1.5"],value="Automatique",label="Famille du modèle actif")
+            with gr.Row():
+                quality=gr.Radio(list(core.QUALITY),value="Équilibré",label="Qualité / vitesse")
+                fmt=gr.Dropdown(list(core.FORMATS),value="Selon le preset",label="Format de photo")
+            enrich=gr.Checkbox(value=True,label="Enrichir les prompts (décocher pour appliquer uniquement les réglages)")
             hires=gr.Checkbox(value=False,label="Amélioration haute résolution 1,5× (facultative)")
-            apply=gr.Button("Appliquer le preset photo",interactive=False)
-            status=gr.Textbox(value="Connexion aux réglages Forge…",label="État du preset",interactive=False)
+            with gr.Row():
+                preview=gr.Button("Prévisualiser les réglages",interactive=False)
+                apply=gr.Button("Appliquer le preset photo",interactive=False)
+                undo=gr.Button("Annuler le dernier preset",interactive=False)
+            undo_state=gr.State(None)
+            status=gr.Textbox(value="Connexion aux réglages Forge…",label="État du preset",lines=4,interactive=False)
             with gr.Accordion("Studio photo — objectif et lumière",open=False):
                 lens=gr.Dropdown(list(studio_core.LENSES),value="Aucun",label="Objectif")
                 aperture=gr.Dropdown(list(studio_core.APERTURES),value="Aucune",label="Ouverture")
@@ -69,47 +93,45 @@ class Script(scripts.Script):
                 personal=gr.Dropdown(names,label="Mes presets")
                 load=gr.Button("Charger mon preset",interactive=False)
                 gr.Markdown("Les réglages sont stockés localement. Les descriptions, images et graines ne sont pas enregistrées.")
-            for component in (preset,family,hires,status,name,personal,lens,aperture,light,detail):
+            for component in (preset,family,hires,status,name,personal,lens,aperture,light,detail,quality,fmt,enrich):
                 component.do_not_save_to_config=True
-        self.controls=(preset,family,hires,apply,status,name,save,personal,load,lens,aperture,light,detail,studio_button,studio_state)
+        self.controls=(preset,family,hires,apply,status,name,save,personal,load,lens,aperture,light,detail,studio_button,studio_state,quality,fmt,enrich,preview,undo,undo_state)
         self.try_bind()
         return []
     def try_bind(self):
         if self.bound or self.controls is None or not all(k in self.components for k in KEYS): return
-        preset,family,hires,button,status,namebox,save,personal,load,lens,aperture,light,detail,studio_button,studio_state=self.controls
+        preset,family,hires,button,status,namebox,save,personal,load,lens,aperture,light,detail,studio_button,studio_state,quality,fmt,enrich,preview,undo,undo_state=self.controls
         components=self.components.copy()
-        def apply_settings(name,model,high,prompt,negative):
+        # All optional Hires controls are captured when present; reset stale custom sizes.
+        keys=KEYS+[k for k in OPTIONAL_IDS.values() if k in components]
+        outputs=[components[k] for k in keys]
+        def apply_settings(name,model,high,quality,fmt,enrich,*current):
             try:
-                detected=""
-                if model=="Automatique":
-                    try:
-                        import torch
-                        memory=int(torch.cuda.get_device_properties(torch.cuda.current_device()).total_memory/1048576) if torch.cuda.is_available() else None
-                    except Exception: memory=None
-                    model,detected=core.detect_family(shared.opts.sd_model_checkpoint,memory)
-                values=core.settings(name,model,prompt,negative,high)
-                if detected=="Juggernaut XL":
-                    values["sampler"]="DPM++ 2M"
-                    values["cfg"]=5
-                    values["steps"]=max(values["steps"],30)
-                elif detected=="Realistic Vision":
-                    values["sampler"]="DPM++ 2M"
-                if high and model=="SDXL - VRAM limitée":
-                    raise ValueError("VRAM limitée : désactivez haute résolution ou utilisez l’agrandissement séparé.")
+                old=dict(zip(keys,current))
+                values,message=calculate(name,model,high,quality,fmt,enrich,old["prompt"],old["negative"])
                 if values["sampler"] not in choices(components["sampler"]) or values["scheduler"] not in choices(components["scheduler"]):
                     raise ValueError("Échantillonneur ou planificateur indisponible.")
                 if high:
                     available=choices(components["upscaler"])
                     up=next((x for x in ("R-ESRGAN 4x+","4x-UltraSharp") if x in available),None)
-                    if not up: raise ValueError("Aucun agrandisseur compatible. Décochez haute résolution.")
-                    values["upscaler"]=up
-                result=[gr.update(value=values[k]) if k in values else gr.update() for k in KEYS]
-                message=f"{name} : {values['width']} × {values['height']}, {values['steps']} étapes, CFG {values['cfg']}, {values['sampler']} / Karras ({detected or model})."
-                if high: message+=" Haute résolution 1,5× ; premier téléchargement de poids possible."
-                return result+[message]
+                    if not up:raise ValueError("Aucun agrandisseur compatible.")
+                    values.update(upscaler=up,hr_x=0,hr_y=0,hr_cfg=values["cfg"],hr_sampler="Use same sampler",hr_scheduler="Use same scheduler")
+                result=[gr.update(value=values[k]) if k in values else gr.update() for k in keys]
+                return result+[message,old]
             except Exception as exc:
-                return [gr.update() for _ in KEYS]+[str(exc)]
-        button.click(apply_settings,inputs=[preset,family,hires,components["prompt"],components["negative"]],outputs=[components[k] for k in KEYS]+[status],show_progress=False)
+                return [gr.update() for _ in keys]+[str(exc),gr.update()]
+        def preview_settings(name,model,high,quality,fmt,enrich):
+            try:return calculate(name,model,high,quality,fmt,enrich)[1]
+            except Exception as exc:return str(exc)
+        def undo_settings(previous):
+            if not previous:return [gr.update() for _ in keys]+["Aucun preset à annuler.",None]
+            return [gr.update(value=previous[k]) for k in keys]+["Réglages précédents restaurés.",None]
+        controls=[preset,family,hires,quality,fmt,enrich]
+        preview.click(preview_settings,inputs=controls,outputs=status,show_progress=False)
+        button.click(apply_settings,inputs=controls+outputs,outputs=outputs+[status,undo_state],show_progress=False)
+        undo.click(undo_settings,inputs=undo_state,outputs=outputs+[status,undo_state],show_progress=False)
+        preview.interactive=True
+        undo.interactive=True
         def save_current(name,*values):
             try:
                 with CUSTOM_LOCK: data=core.save_custom(CUSTOM_FILE,name,dict(zip(core.CUSTOM_KEYS,values)))

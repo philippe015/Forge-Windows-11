@@ -1,6 +1,16 @@
-# Forge Windows 11 — v0.7.0 FR Preview
+# Forge Windows 11 — v0.8.0 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Nouveautés v0.8.0 — Presets photo avancés
+Version v0.7.0 : compilation réussie et fonctionnement confirmé par l'utilisateur.
+Dans Texte vers image > Presets photo réaliste :
+- 27 presets, dont 16 nouveaux : reportage, portrait naturel, portrait en pied, mode, forêt, mer, montagne, hiver, coucher de soleil, ciel étoilé, sport, produit, gastronomie, bijoux, immobilier et fêtes.
+- 3 niveaux de qualité : Rapide, Équilibré (défaut), Détails. 7 formats (dont format du preset). Résolution adaptée au budget de pixels et au modèle connu ; en SDXL VRAM limitée : environ 0,59 / 0,79 / 1,05 MP maximum. Les budgets sont indicatifs et non une garantie de mémoire disponible. Le mode Détails peut être lent sur 8 Go.
+- Prévisualiser les réglages avant application. Annuler le dernier preset restaure les champs précédents de la session, y compris le prompt (les modifications faites depuis l'application peuvent être perdues).
+- Option Enrichir les prompts : désactiver pour conserver exactement le texte existant. Les anciens suffixes connus sont remplacés, sans supprimer le sujet ni les indications Studio photo adjacentes. Textures, peau et éclairages plus naturels ; débruitage réduit à 0,20 pour portraits et macro.
+- Haute résolution facultative, désactivée par défaut ; utiliser Studio FR pour agrandir séparément sur VRAM limitée. Les presets personnels existants restent compatibles.
+Les tests couvrent les 27 × 3 familles × 3 qualités × 7 formats, les dimensions, la conservation des descriptions et la compatibilité des anciens presets. L'intégration réelle et la qualité des générations restent à tester sur GPU.
 
 ## Nouveautés v0.7.0 — Studio photo FR
 Version v0.6.0 : fonctionnement confirmé par le test utilisateur.
