@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo','Presets','Launch','RealVisXL','JuggernautXL','RealisticVision')][string]$Action,
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo','Presets','Launch','RealVisXL','JuggernautXL','RealisticVision','ThemeOn','ThemeOff')][string]$Action,
  [Parameter(Mandatory=$true)][string]$Destination,
  [string]$ErrorFile
 )
@@ -73,6 +73,30 @@ function InstallPresets {
  New-Item -ItemType Directory -Force -Path (Join-Path $dir 'scripts') | Out-Null
  foreach($pair in $pairs){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $pair[0]) -Destination (Join-Path $dir $pair[1]) -Force}
  Write-Host 'Presets photo FR installés. Ils apparaissent dans Texte vers image.'
+}
+function SetCyberpunkTheme([string]$Mode='Auto'){
+ if(-not (ValidForge)){throw 'Installez Forge avant son thème.'}
+ $marker=Join-Path $Destination 'cyberpunk-theme.disabled'
+ $dir=Join-Path $root 'webui\extensions\philou-cyberpunk-theme'
+ $target=Join-Path $dir 'style.css'
+ $source=Join-Path $PSScriptRoot 'cyberpunk.css'
+ if($Mode -eq 'Auto'){
+  if($env:FORGE_PHILOU_CLASSIC -ne '1' -or (Test-Path -LiteralPath $marker)){return}
+  if(-not (Test-Path -LiteralPath $source)){return}
+  if((Test-Path -LiteralPath $target) -and (Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $target).Hash){return}
+ }
+ AssertStopped
+ if($Mode -eq 'Off'){
+  if(Test-Path -LiteralPath $target){Remove-Item -LiteralPath $target -Force}
+  [IO.File]::WriteAllText($marker,'disabled')
+  Write-Host 'Thème Cyberpunk désactivé. Relancez Forge.'
+  return
+ }
+ if(-not (Test-Path -LiteralPath $source)){throw 'Fichier de thème absent.'}
+ New-Item -ItemType Directory -Path $dir -Force | Out-Null
+ Copy-Item -LiteralPath $source -Destination $target -Force
+ if(Test-Path -LiteralPath $marker){Remove-Item -LiteralPath $marker -Force}
+ Write-Host 'Thème Cyberpunk installé. Relancez Forge.'
 }
 function InstallAssistant {
  AssertStopped
@@ -150,15 +174,18 @@ try {
    }
    if($fresh){try{SetPhoto 'photo-default'}catch{Write-Warning "Forge installé, mais profil photo non appliqué : $_"}}
    try{InstallPresets}catch{Write-Warning "Forge installé, mais presets non appliqués : $_"}
+   try{SetCyberpunkTheme}catch{Write-Warning "Forge installé, mais thème non appliqué : $_"}
   }
   Photo {SetPhoto 'photo'}
   Presets {InstallPresets}
-  Launch {InstallPresets}
+  Launch {InstallPresets;SetCyberpunkTheme}
+  ThemeOn {SetCyberpunkTheme 'On'}
+  ThemeOff {SetCyberpunkTheme 'Off'}
 
   Assistant {InstallAssistant}
   French {SetForgeLanguage 'fr'}
   English {SetForgeLanguage 'en'}
-  Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge;InstallPresets}
+  Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge;InstallPresets;SetCyberpunkTheme}
   Repair {
    AssertStopped
    if(ValidForge){UpdateForge}

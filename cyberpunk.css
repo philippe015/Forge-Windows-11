@@ -1,0 +1,67 @@
+/* Forge community edition — by Philou Cyberpunk. Visual styling only. */
+.gradio-container, .dark .gradio-container {
+  --body-background-fill: #090e19;
+  --body-text-color: #e5edf8;
+  --body-text-color-subdued: #aebdd0;
+  --background-fill-primary: #101827;
+  --background-fill-secondary: #162236;
+  --block-background-fill: #101827;
+  --block-border-color: #304760;
+  --block-label-background-fill: #162236;
+  --block-label-text-color: #b9eaff;
+  --block-title-text-color: #c9e7f5;
+  --border-color-primary: #304760;
+  --input-background-fill: #0b1320;
+  --input-border-color: #3a516b;
+  --input-border-color-focus: #40e4ff;
+  --input-placeholder-color: #8799b0;
+  --button-primary-background-fill: #123e52;
+  --button-primary-background-fill-hover: #18536b;
+  --button-primary-text-color: #e3fbff;
+  --button-primary-border-color: #40e4ff;
+  --button-secondary-background-fill: #172438;
+  --button-secondary-background-fill-hover: #24364e;
+  --button-secondary-text-color: #e5edf8;
+  --button-secondary-border-color: #40546c;
+  --color-accent: #40e4ff;
+  --link-text-color: #7aeaff;
+  --shadow-drop: none;
+  background: #090e19;
+  color: #e5edf8;
+}
+.gradio-container #tabs > .tab-nav {
+  border-bottom: 1px solid #40e4ff;
+  background: #101827;
+}
+.gradio-container #tabs > .tab-nav button.selected {
+  color: #8deeff;
+  border-bottom-color: #40e4ff;
+}
+.gradio-container #txt2img_generate,
+.gradio-container #img2img_generate {
+  background: linear-gradient(115deg,#103a4a,#301e45) !important;
+  border: 1px solid #40e4ff !important;
+  color: #f1fcff !important;
+  font-weight: 700;
+  box-shadow: 0 0 12px #40e4ff25;
+}
+.gradio-container button:focus-visible,
+.gradio-container input:focus-visible,
+.gradio-container textarea:focus-visible {
+  outline: 2px solid #40e4ff;
+  outline-offset: 2px;
+}
+.gradio-container #footer {
+  border-top: 1px solid #344960;
+  padding-top: 12px;
+}
+.gradio-container #footer::after {
+  content: "FORGE / CYBERPUNK EDITION  •  by Philou Cyberpunk";
+  display: block;
+  color: #f38bd7;
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: .06em;
+  margin: 10px 0;
+}
+/* Never recolor generated photos, canvases, or previews. */

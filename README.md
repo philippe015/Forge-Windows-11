@@ -1,6 +1,11 @@
-# Forge Windows 11 — v0.9.0 FR Preview
+# Forge Windows 11 — v0.10.0 FR Cyberpunk
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Édition classique Cyberpunk v0.10.0 — by Philou Cyberpunk
+Le gestionnaire classique dispose d'un tableau de bord sombre en quatre zones (moteur, modèles, création, interface), accents cyan et magenta, iconographie originale et signature. L'installateur Windows utilise le mode sombre Inno Setup (6.6 minimum) et des visuels de marque générés lors du build. La signature est une attribution graphique, pas une signature numérique de l'exécutable.
+Dans Forge, un thème CSS local est installé par défaut au lancement depuis le gestionnaire classique. Boutons Thème Cyberpunk Forge et Thème Forge standard : fermer Forge, appliquer, relancer. Seul le fichier de l'extension philou-cyberpunk-theme est modifié ; user.css et le moteur restent intacts. Les photos ne sont pas filtrées. Les modèles, images, presets et outils existants sont conservés. Le rendu CSS dépend de la version de Forge/Gradio et doit être testé en conditions réelles.
+L'édition nomade reste disponible dans la release v0.9.0 et n'est plus reconstruite pour les versions classiques.
 
 ## Édition Nomade USB v0.9.0
 Téléchargez **Forge-Windows-11-Nomade.zip**, extrayez-le sur un SSD ou une clé USB NTFS/exFAT, puis ouvrez Lancer-Forge-Nomade.cmd. Première installation avec Internet ; le ZIP ne contient pas le moteur ni les modèles. Le dossier du support est automatiquement utilisé, avec Python embarqué et caches principaux locaux. Le mode hors ligne demande une préparation complète. Windows 11 x64 et NVIDIA/CUDA compatibles requis. Consultez [LIRE-MOI-NOMADE.md](LIRE-MOI-NOMADE.md) pour les limites, les instructions de migration et le test sur un autre PC. Le Setup.exe classique reste disponible.

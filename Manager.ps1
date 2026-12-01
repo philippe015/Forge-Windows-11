@@ -29,24 +29,24 @@ if($Portable){
 }
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.9.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
+$form.Text='Forge Windows 11 • v0.10.0 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
-if($Portable){$form.Text='Forge Windows 11 • v0.9.0 FR NOMADE'}
+if($Portable){$form.Text='Forge Windows 11 • v0.9.0 FR NOMADE'}else{$env:FORGE_PHILOU_CLASSIC='1'}
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
 function Button($t,$x,$y,$width,$cb){$b=New-Object Windows.Forms.Button;$b.Text=$t;$b.SetBounds($x,$y,$width,34);$b.Add_Click($cb);$form.Controls.Add($b);return $b}
 $title=Label 'FORGE  /  IA LOCALE' 18 12 640 35;$title.Font=New-Object Drawing.Font('Segoe UI',19,[Drawing.FontStyle]::Bold)
 if($Portable){$title.Text='FORGE / NOMADE USB'}
 $gpuLabel=Label 'GPU : détection...' 20 53 640 54
-$null=Label 'Dossier de données (sélectionnez le dossier parent de Forge)' 20 109 630 25
+$dataHeading=Label 'Dossier de données (sélectionnez le dossier parent de Forge)' 20 109 630 25
 $path=New-Object Windows.Forms.TextBox;$path.SetBounds(20,136,490,28);$path.Text=$Destination;$form.Controls.Add($path)
 $browse=Button 'Parcourir...' 522 132 138 {$d=New-Object Windows.Forms.FolderBrowserDialog;try{if($d.ShowDialog() -eq 'OK'){$path.Text=$d.SelectedPath}}finally{$d.Dispose()}}
 if($Portable){$path.ReadOnly=$true;$browse.Visible=$false}
 $status=Label '' 20 170 640 30
-$null=Label 'Installation et maintenance' 20 207 640 24
+$installHeading=Label 'Installation et maintenance' 20 207 640 24
 $install=Button 'Installer Forge' 20 234 200 {StartTask 'Install'}
 $update=Button 'Mettre à jour' 240 234 200 {StartTask 'Update'}
 $repair=Button 'Réparer' 460 234 200 {if([Windows.Forms.MessageBox]::Show('La réparation relance la mise à jour ou sauvegarde le dossier incomplet avant réinstallation. Fermez Forge. Continuer ?','Réparer','YesNo','Warning') -eq 'Yes'){StartTask 'Repair'}}
-$null=Label 'Modèles IA (licence à accepter avant téléchargement)' 20 279 640 24
+$modelHeading=Label 'Modèles IA (licence à accepter avant téléchargement)' 20 279 640 24
 $sdxl=Button 'SDXL 1.0 • 6,94 Go' 20 306 310 {AcceptModel 'SDXL' 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0'}
 $sd15=Button 'SD 1.5 • 4,27 Go' 350 306 310 {AcceptModel 'SD15' 'https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5'}
 $auto=New-Object Windows.Forms.CheckBox;$auto.Text='Mettre à jour Forge avant ce lancement (facultatif)';$auto.SetBounds(20,350,640,28);$form.Controls.Add($auto)
@@ -62,8 +62,78 @@ $versions=Button 'Vérifier les versions GitHub' 20 538 640 {Start-Process 'http
 $photo=Button 'Appliquer le profil photoréaliste au démarrage' 20 587 640 {if([Windows.Forms.MessageBox]::Show('Fermez Forge. Appliquer les réglages photo aux valeurs par défaut ? Une sauvegarde sera créée.','Profil photo','YesNo','Question') -eq 'Yes'){StartTask 'Photo'}}
 $presets=Button 'Installer / actualiser les presets et Studio FR' 20 635 640 {StartTask 'Presets'}
 $models=Button 'Modèles photoréalistes (RealVisXL / Juggernaut / Realistic Vision)' 20 682 640 {PhotoModels}
-$null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 734 640 32
+$footer=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 734 640 32
+$themeOn=$null;$themeOff=$null
+if(-not $Portable){
+ $form.ClientSize=New-Object Drawing.Size(900,680)
+ $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.10.0'
+ $form.BackColor=[Drawing.ColorTranslator]::FromHtml('#090E19')
+ $form.ForeColor=[Drawing.ColorTranslator]::FromHtml('#E5EDF8')
+ $form.Font=New-Object Drawing.Font('Segoe UI',10)
+ $title.Text='FORGE // CYBERPUNK'
+ $title.SetBounds(24,16,630,42)
+ $title.Font=New-Object Drawing.Font('Segoe UI',24,[Drawing.FontStyle]::Bold)
+ $brand=Label 'by Philou Cyberpunk' 654 24 222 32
+ $brand.TextAlign='MiddleRight'
+ $brand.ForeColor=[Drawing.ColorTranslator]::FromHtml('#F38BD7')
+ $gpuLabel.SetBounds(26,64,850,44)
+ $dataHeading.SetBounds(26,113,850,24)
+ $path.SetBounds(26,143,680,30)
+ $browse.SetBounds(720,140,154,36)
+ $status.SetBounds(26,184,850,30)
+ $installHeading.Text='01 / MOTEUR & MAINTENANCE'
+ $installHeading.SetBounds(26,224,410,28)
+ $install.SetBounds(26,260,410,40)
+ $update.SetBounds(26,310,200,38)
+ $repair.SetBounds(236,310,200,38)
+ $modelHeading.Text='02 / MODÈLES IA — licences'
+ $modelHeading.SetBounds(464,224,410,28)
+ $models.SetBounds(464,260,410,40)
+ $sdxl.SetBounds(464,310,200,38)
+ $sd15.SetBounds(674,310,200,38)
+ $refiner.SetBounds(464,358,410,38)
+ $auto.SetBounds(26,358,410,42)
+ $creationHeading=Label '03 / CRÉATION & STUDIO' 26 414 410 27
+ $settingsHeading=Label '04 / INTERFACE & OUTILS' 464 414 410 27
+ $launch.SetBounds(26,448,410,42)
+ $presets.SetBounds(26,500,410,38)
+ $assistant.SetBounds(26,548,410,38)
+ $photo.SetBounds(26,596,410,38)
+ $fr.SetBounds(464,448,200,38)
+ $en.SetBounds(674,448,200,38)
+ $themeOn=Button 'Thème Cyberpunk Forge' 464 496 200 {StartTask 'ThemeOn'}
+ $themeOff=Button 'Thème Forge standard' 674 496 200 {StartTask 'ThemeOff'}
+ $images.SetBounds(464,544,200,38)
+ $logs.SetBounds(674,544,200,38)
+ $versions.SetBounds(464,592,410,38)
+ $footer.Text='PHILOU CYBERPUNK / ÉDITION COMMUNAUTAIRE  •  moteur Forge officiel : lllyasviel'
+ $footer.SetBounds(26,646,850,24)
+ foreach($control in $form.Controls){
+  if($control -is [Windows.Forms.Button]){
+   $control.FlatStyle='Flat'
+   $control.BackColor=[Drawing.ColorTranslator]::FromHtml('#162236')
+   $control.ForeColor=$form.ForeColor
+   $control.FlatAppearance.BorderColor=[Drawing.ColorTranslator]::FromHtml('#40546C')
+   $control.FlatAppearance.MouseOverBackColor=[Drawing.ColorTranslator]::FromHtml('#263D55')
+  }elseif($control -is [Windows.Forms.TextBox]){
+   $control.BackColor=[Drawing.ColorTranslator]::FromHtml('#101827')
+   $control.ForeColor=$form.ForeColor
+  }elseif($control -is [Windows.Forms.Label] -and $control -ne $brand){$control.ForeColor=$form.ForeColor}
+ }
+ foreach($heading in @($title,$installHeading,$modelHeading,$creationHeading,$settingsHeading)){
+  $heading.ForeColor=[Drawing.ColorTranslator]::FromHtml('#40E4FF')
+ }
+ foreach($primary in @($launch,$install,$models)){
+  $primary.BackColor=[Drawing.ColorTranslator]::FromHtml('#123E52')
+  $primary.FlatAppearance.BorderColor=[Drawing.ColorTranslator]::FromHtml('#40E4FF')
+  $primary.Font=New-Object Drawing.Font('Segoe UI',10,[Drawing.FontStyle]::Bold)
+ }
+ $footer.ForeColor=[Drawing.ColorTranslator]::FromHtml('#AEBED0')
+ $iconPath=Join-Path $PSScriptRoot 'philou.ico'
+ if(Test-Path -LiteralPath $iconPath){$form.Icon=New-Object Drawing.Icon($iconPath)}
+}
 $controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs,$fr,$en,$assistant,$refiner,$versions,$photo,$presets,$models)
+if(-not $Portable){$controls+=@($themeOn,$themeOff)}
 $script:process=$null;$script:launchAfter=$false;$script:errorFile=$null
 function ErrorBox($message){[void][Windows.Forms.MessageBox]::Show([string]$message,'Forge','OK','Error')}
 function RootPath {if([string]::IsNullOrWhiteSpace($path.Text)){throw 'Choisissez un dossier.'};if(-not [IO.Path]::IsPathRooted($path.Text)){throw 'Choisissez un chemin absolu.'};[IO.Path]::GetFullPath($path.Text)}
@@ -106,11 +176,17 @@ function PhotoModels {
  if(-not (RequireForge)){return}
  $dlg=New-Object Windows.Forms.Form
  $dlg.Text='Modèles photoréalistes';$dlg.ClientSize=New-Object Drawing.Size(490,290);$dlg.StartPosition='CenterParent';$dlg.Font=$form.Font
+ if(-not $Portable){$dlg.BackColor=$form.BackColor;$dlg.ForeColor=$form.ForeColor}
  $list=New-Object Windows.Forms.ComboBox;$list.DropDownStyle='DropDownList';$list.SetBounds(18,25,454,32)
  [void]$list.Items.AddRange(@('RealVisXL V5.0 FP16 - SDXL - 6,94 Go','Juggernaut XL v9 - SDXL - 7,11 Go','Realistic Vision V6 - SD 1.5 + VAE - 2,47 Go'))
  $list.SelectedIndex=0;$dlg.Controls.Add($list)
  $info=New-Object Windows.Forms.Label;$info.SetBounds(18,75,454,120);$info.Text='Sélectionnez un modèle. Les fichiers sont vérifiés par SHA256. Pour Realistic Vision, le VAE associé est inclus. Aucun modèle existant ne sera écrasé.';$dlg.Controls.Add($info)
  $ok=New-Object Windows.Forms.Button;$ok.Text='Lire la licence et installer';$ok.SetBounds(18,215,454,40);$ok.DialogResult=[Windows.Forms.DialogResult]::OK;$dlg.Controls.Add($ok);$dlg.AcceptButton=$ok
+ if(-not $Portable){
+  $list.BackColor=[Drawing.ColorTranslator]::FromHtml('#162236');$list.ForeColor=$form.ForeColor
+  $ok.FlatStyle='Flat';$ok.BackColor=[Drawing.ColorTranslator]::FromHtml('#123E52');$ok.ForeColor=$form.ForeColor
+  $ok.FlatAppearance.BorderColor=[Drawing.ColorTranslator]::FromHtml('#40E4FF')
+ }
  try {
   if($dlg.ShowDialog($form) -eq [Windows.Forms.DialogResult]::OK){
    switch($list.SelectedIndex){
