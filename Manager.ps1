@@ -50,12 +50,12 @@ function AcceptModel($action,$url){
   if([Windows.Forms.MessageBox]::Show('Après lecture, acceptez-vous les conditions de la licence de ce modèle ?','Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
  }catch{ErrorBox $_}
 }
-function LaunchForge {try{$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
-function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}
+function LaunchForge {try{$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
+function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}
 $timer=New-Object Windows.Forms.Timer;$timer.Interval=500
 $timer.Add_Tick({if($script:process -and $script:process.HasExited){$timer.Stop();$rc=$script:process.ExitCode;$script:process.Dispose();$script:process=$null;foreach($c in $controls){$c.Enabled=$true};RefreshStatus;if($rc -eq 0){$status.Text='Opération terminée.';if($script:launchAfter){LaunchForge}}else{ErrorBox "Échec (code $rc). Consultez le journal."};$script:launchAfter=$false}})
 $path.Add_TextChanged({RefreshStatus})
-$form.Add_FormClosing({param($sender,$e) if($script:process -and -not $script:process.HasExited){$e.Cancel=$true;ErrorBox 'Attendez la fin de l’opération avant de fermer.'}})
+$form.Add_FormClosing({param($sender,$e) if($script:process -and -not $script:process.HasExited){$e.Cancel=$true;ErrorBox 'Attendez la fin de l’’opération avant de fermer.'}})
 try {
  $smi=Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue
  if($smi){$gpu=@(& $smi.Source --query-gpu=name,memory.total --format=csv,noheader,nounits);if($LASTEXITCODE -ne 0){throw 'nvidia-smi indisponible'};$gpuLabel.Text=($gpu -join ' | ')+' Mio. Réglages mémoire automatiques de Forge.'}
