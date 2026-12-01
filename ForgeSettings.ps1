@@ -27,7 +27,11 @@ function Write-Map([string]$File,$Map,[string]$BackupSuffix){
   if(Test-Path -LiteralPath $File){
    $backup=$File+$BackupSuffix
    if(-not (Test-Path -LiteralPath $backup)){Copy-Item -LiteralPath $File -Destination $backup}
-   [IO.File]::Replace($tmp,$File,$null)
+   # Windows PowerShell 5.1 marshals a null string as an empty path.
+   # Pass a real backup path to File.Replace; retain the permanent backup above.
+   $rollback=Join-Path $parent ('.forge-rollback-'+[guid]::NewGuid().ToString('N')+'.bak')
+   [IO.File]::Replace($tmp,$File,$rollback)
+   Remove-Item -LiteralPath $rollback -Force -ErrorAction SilentlyContinue
   }else{[IO.File]::Move($tmp,$File)}
  }finally{if(Test-Path -LiteralPath $tmp){Remove-Item -LiteralPath $tmp -Force}}
 }
@@ -79,9 +83,12 @@ if($SelfTest){
   if($m['localization'] -ne 'fr_FR_Forge_Windows'){throw 'FR test failed'}
   $m['personal']=@('keep',42)
   Write-Map $config $m '.test'
+  Apply-Settings $test 'fr' 8192
   Apply-Settings $test 'en' 8192
   $m=Read-Map $config
   if($m['localization'] -ne 'None' -or $m['personal'][1] -ne 42){throw 'Preservation test failed'}
+  if(-not (Test-Path -LiteralPath ($config+'.before-forge-fr'))){throw 'Language backup missing'}
+  if(@(Get-ChildItem -LiteralPath $test -Recurse -Force -Filter '.forge-rollback-*.bak').Count){throw 'Temporary backup not cleaned'}
   Apply-Settings $test 'photo-default' 8192
   $ui=Join-Path $test 'ui-config.json'
   $m=Read-Map $ui
