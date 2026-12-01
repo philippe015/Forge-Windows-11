@@ -1,0 +1,55 @@
+name: Build Windows Setup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --version=6.4.3 -y --no-progress
+      - name: Parse scripts and build
+        shell: powershell
+        run: .\build-windows.ps1
+      - name: Setup smoke test (no GPU download)
+        shell: powershell
+        run: |
+          $target = Join-Path $env:TEMP 'ForgeSetupTest'
+          $proc = Start-Process .\dist\Forge-Windows-11-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="'+$target+'"') -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Setup failed $($proc.ExitCode)" }
+          if (!(Test-Path (Join-Path $target 'manager\Backend.ps1'))) { throw 'Backend missing' }
+          $proc = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $target 'manager\Manager.ps1')+'"'),'-SelfTest' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw 'Manager self-test failed' }
+          $hash = (Get-FileHash .\dist\Forge-Windows-11-Setup.exe).Hash.ToLowerInvariant()
+          "$hash  Forge-Windows-11-Setup.exe" | Set-Content -Encoding ascii .\dist\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forge-Windows-11-Setup
+          path: dist/*
+  release:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Forge-Windows-11-Setup
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=v0.2.0
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; no overwrite."
+          else
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Community installer. Windows setup smoke test only; GPU generation not tested in CI."
+          fi
