@@ -1,5 +1,7 @@
 # Forge Windows 11 — v0.10.0 FR Cyberpunk
 
+[**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger Setup.exe v0.10.0**](https://github.com/philippe015/Forge-Windows-11/releases/download/v0.10.0/Forge-Windows-11-Setup.exe)
+
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
 
 ## Édition classique Cyberpunk v0.10.0 — by Philou Cyberpunk
