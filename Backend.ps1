@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15')][string]$Action,
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English')][string]$Action,
  [Parameter(Mandatory=$true)][string]$Destination
 )
 $ErrorActionPreference='Stop'
@@ -26,6 +26,15 @@ function AssertStopped {
  foreach($proc in $procs){
   if(($proc.ExecutablePath -and $proc.ExecutablePath.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)) -or ($proc.CommandLine -and $proc.CommandLine.IndexOf($root,[StringComparison]::OrdinalIgnoreCase) -ge 0)){throw 'Fermez Forge et sa console avant la maintenance.'}
  }
+}
+function SetForgeLanguage([string]$Language) {
+ AssertStopped
+ if(-not (ValidForge)){throw 'Installez Forge avant de changer la langue.'}
+ $paths=@((Join-Path $root 'system\python\python.exe'),(Join-Path $root 'webui\venv\Scripts\python.exe'))
+ $python=$paths | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
+ if(-not $python){throw 'Python embarque introuvable. Verifiez votre installation Forge.'}
+ & $python (Join-Path $PSScriptRoot 'localization_fr.py') --webui (Join-Path $root 'webui') --lang $Language
+ if($LASTEXITCODE -ne 0){throw 'Configuration de langue echouee. Consultez le journal.'}
 }
 function UpdateForge {
  AssertStopped
@@ -76,7 +85,9 @@ try {
  $lock=[IO.File]::Open((Join-Path $Destination 'maintenance.lock'),'OpenOrCreate','ReadWrite','None')
  Start-Transcript -Path $log -Append | Out-Null
  switch($Action){
-  Install {InstallForge}
+  Install {InstallForge;SetForgeLanguage 'fr'}
+  French {SetForgeLanguage 'fr'}
+  English {SetForgeLanguage 'en'}
   Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge}
   Repair {
    AssertStopped

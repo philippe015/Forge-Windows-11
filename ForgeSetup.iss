@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=ForgeWindows11Community
 AppName=Forge Windows 11
-AppVersion=0.2.0
+AppVersion=0.3.0
 AppPublisher=Forge Windows 11 Community
 DefaultDirName={localappdata}\Forge-Windows-11
 DefaultGroupName=Forge Windows 11
@@ -17,13 +17,15 @@ WizardStyle=modern
 UninstallDisplayName=Forge Windows 11 - Gestionnaire
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
-Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; Flags: checkedonce
 [Files]
 Source: "Manager.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "Backend.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "localization_fr.py"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "fr_FR_Forge_Windows.json"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "LICENSE-Language-Diffusion.txt"; DestDir: "{app}\manager"; Flags: ignoreversion
 [Icons]
 Name: "{group}\Forge IA locale"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"
 Name: "{userdesktop}\Forge IA locale - Gestionnaire"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"; Tasks: desktopicon

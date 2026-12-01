@@ -32,6 +32,9 @@ jobs:
           if (-not $compiler) { throw 'ISCC.exe not found' }
           Write-Host "Using $compiler"
           (Get-Item $compiler).VersionInfo | Select-Object ProductVersion, FileVersion
+      - name: Test French localization
+        shell: powershell
+        run: python .\localization_fr.py --self-test
       - name: Parse scripts and build
         shell: powershell
         run: .\build-windows.ps1
@@ -64,10 +67,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.2.0
+          tag=v0.3.0
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Community installer. Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "French edition. Native localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi
