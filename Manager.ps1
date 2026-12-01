@@ -2,10 +2,10 @@
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
-if($SelfTest){foreach($file in @('Backend.ps1','localization_fr.py','fr_FR_Forge_Windows.json','LICENSE-Language-Diffusion.txt')){if(-not (Test-Path (Join-Path $PSScriptRoot $file))){throw "Fichier absent : $file"}};exit 0}
+if($SelfTest){foreach($file in @('Backend.ps1','localization_fr.py','fr_FR_Forge_Windows.json','LICENSE-Language-Diffusion.txt','creation_core.py','forge_fr_assistant.py')){if(-not (Test-Path (Join-Path $PSScriptRoot $file))){throw "Fichier absent : $file"}};exit 0}
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.3.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,555);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false
+$form.Text='Forge Windows 11 • v0.4.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,655);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
 function Button($t,$x,$y,$width,$cb){$b=New-Object Windows.Forms.Button;$b.Text=$t;$b.SetBounds($x,$y,$width,34);$b.Add_Click($cb);$form.Controls.Add($b);return $b}
@@ -28,8 +28,11 @@ $images=Button 'Ouvrir mes images' 240 390 200 {OpenData 'Forge\webui\outputs'}
 $logs=Button 'Journal' 460 390 200 {OpenData 'maintenance.log'}
 $fr=Button 'Activer le français' 20 442 310 {StartTask 'French'}
 $en=Button 'Revenir à l''anglais' 350 442 310 {StartTask 'English'}
-$null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 505 640 32
-$controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs,$fr,$en)
+$assistant=Button 'Installer / actualiser Assistant FR' 20 490 310 {StartTask 'Assistant'}
+$refiner=Button 'SDXL Refiner • 6,08 Go' 350 490 310 {AcceptModel 'Refiner' 'https://huggingface.co/stabilityai/stable-diffusion-xl-refiner-1.0'}
+$versions=Button 'Vérifier les versions GitHub' 20 538 640 {Start-Process 'https://github.com/philippe015/Forge-Windows-11/releases/latest'}
+$null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 594 640 32
+$controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs,$fr,$en,$assistant,$refiner,$versions)
 $script:process=$null;$script:launchAfter=$false
 function ErrorBox($message){[void][Windows.Forms.MessageBox]::Show([string]$message,'Forge','OK','Error')}
 function RootPath {if([string]::IsNullOrWhiteSpace($path.Text)){throw 'Choisissez un dossier.'};if(-not [IO.Path]::IsPathRooted($path.Text)){throw 'Choisissez un chemin absolu.'};[IO.Path]::GetFullPath($path.Text)}

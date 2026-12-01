@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English')][string]$Action,
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner')][string]$Action,
  [Parameter(Mandatory=$true)][string]$Destination
 )
 $ErrorActionPreference='Stop'
@@ -35,6 +35,23 @@ function SetForgeLanguage([string]$Language) {
  if(-not $python){throw 'Python embarque introuvable. Verifiez votre installation Forge.'}
  & $python (Join-Path $PSScriptRoot 'localization_fr.py') --webui (Join-Path $root 'webui') --lang $Language
  if($LASTEXITCODE -ne 0){throw 'Configuration de langue echouee. Consultez le journal.'}
+}
+function InstallAssistant {
+ AssertStopped
+ if(-not (ValidForge)){throw 'Installez Forge avant son assistant.'}
+ $paths=@((Join-Path $root 'webui\venv\Scripts\python.exe'),(Join-Path $root 'system\python\python.exe'))
+ $python=$paths | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
+ if(-not $python){throw 'Python Forge introuvable.'}
+ & $python -c "import sentencepiece"
+ if($LASTEXITCODE -ne 0){
+  & $python -m pip install --no-deps sentencepiece==0.2.0
+  if($LASTEXITCODE -ne 0){throw 'Installation SentencePiece echouee.'}
+ }
+ $dir=Join-Path $root 'webui\extensions\forge-windows-fr'
+ New-Item -ItemType Directory -Force -Path (Join-Path $dir 'scripts') | Out-Null
+ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'creation_core.py') -Destination $dir -Force
+ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'forge_fr_assistant.py') -Destination (Join-Path $dir 'scripts\forge_fr_assistant.py') -Force
+ Write-Host 'Assistant FR installe. Relancez Forge.'
 }
 function UpdateForge {
  AssertStopped
@@ -86,6 +103,7 @@ try {
  Start-Transcript -Path $log -Append | Out-Null
  switch($Action){
   Install {InstallForge;SetForgeLanguage 'fr'}
+  Assistant {InstallAssistant}
   French {SetForgeLanguage 'fr'}
   English {SetForgeLanguage 'en'}
   Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge}
@@ -100,6 +118,7 @@ try {
    }
   }
   SDXL {AddModel 'stabilityai/stable-diffusion-xl-base-1.0' 'sd_xl_base_1.0.safetensors' '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' 9GB}
+  Refiner {AddModel 'stabilityai/stable-diffusion-xl-refiner-1.0' 'sd_xl_refiner_1.0.safetensors' '7440042bbdc8a24813002c09b6b69b64dc90fded4472613437b7f55f9b7d9c5f' 8GB}
   SD15 {AddModel 'stable-diffusion-v1-5/stable-diffusion-v1-5' 'v1-5-pruned-emaonly.safetensors' '6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa' 6GB}
  }
  Write-Host 'Opération terminée.' -ForegroundColor Green
