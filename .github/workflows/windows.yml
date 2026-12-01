@@ -52,6 +52,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Photo preset tests failed' }
           python -m py_compile .\forge_photo_presets.py
           if ($LASTEXITCODE -ne 0) { throw 'Preset extension syntax invalid' }
+      - name: Test photo studio
+        shell: powershell
+        run: |
+          python .\studio_core.py
+          if ($LASTEXITCODE -ne 0) { throw 'Studio tests failed' }
+          python -m py_compile .\forge_studio.py
+          if ($LASTEXITCODE -ne 0) { throw 'Studio extension syntax invalid' }
       - name: Parse scripts and build
         shell: powershell
         run: .\build-windows.ps1
@@ -84,10 +91,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.6.0
+          tag=v0.7.0
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Verified photorealistic model downloads, automatic profiles and personal presets. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Photo studio, local retouching, 4K/8K output and metadata reuse. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi

@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=ForgeWindows11Community
 AppName=Forge Windows 11
-AppVersion=0.6.0
+AppVersion=0.7.0
 AppPublisher=Forge Windows 11 Community
 DefaultDirName={localappdata}\Forge-Windows-11
 DefaultGroupName=Forge Windows 11
@@ -31,6 +31,8 @@ Source: "forge_fr_assistant.py"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "ForgeSettings.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "photo_presets_core.py"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "forge_photo_presets.py"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "studio_core.py"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "forge_studio.py"; DestDir: "{app}\manager"; Flags: ignoreversion
 [Icons]
 Name: "{group}\Forge IA locale"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"
 Name: "{userdesktop}\Forge IA locale - Gestionnaire"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"; Tasks: desktopicon

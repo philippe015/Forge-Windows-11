@@ -57,7 +57,9 @@ function InstallPresets {
  $dir=Join-Path $root 'webui\extensions\forge-photo-presets-fr'
  $pairs=@(
   @('photo_presets_core.py','photo_presets_core.py'),
-  @('forge_photo_presets.py','scripts\forge_photo_presets.py')
+  @('forge_photo_presets.py','scripts\forge_photo_presets.py'),
+  @('studio_core.py','studio_core.py'),
+  @('forge_studio.py','scripts\forge_studio.py')
  )
  $changed=$false
  foreach($pair in $pairs){

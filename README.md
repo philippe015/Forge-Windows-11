@@ -1,6 +1,15 @@
-# Forge Windows 11 — v0.6.0 FR Preview
+# Forge Windows 11 — v0.7.0 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Nouveautés v0.7.0 — Studio photo FR
+Version v0.6.0 : fonctionnement confirmé par le test utilisateur.
+- Dans Texte vers image > Presets photo réaliste > **Studio photo — objectif et lumière**, sélectionnez objectif (24–200 mm), ouverture (f/1.4 à f/11), éclairage et détails (peau/yeux, mains, textures). Appliquez les réglages : ils enrichissent le prompt sans modifier le modèle actif. Ce sont des indications textuelles, pas une simulation optique exacte.
+- Onglet **Studio photo FR** : importer une image, lire ses paramètres Forge s'ils sont présents, les réutiliser avec la fonction native de collage (vérifiez le modèle et les réglages proposés). Envoyer la photo vers Image vers image ou Inpaint pour une correction masquée des mains, yeux ou visage. Pas de détection/correction automatique des mains.
+- Restauration facultative des visages avec CodeFormer/GFPGAN si disponibles ; mélange faible par défaut (25 %). Peut changer les détails du visage. Comparez l'original.
+- Agrandissement 4K/8K : enveloppes 3840×2160 et 7680×4320, inversées en portrait, proportions conservées. Un passage IA natif, puis interpolation Lanczos si nécessaire, explicitement signalée. Limite source 36 MP, intermédiaire 40 MP ; restauration visage 12 MP. Pas de génération native 8K. 8K exige beaucoup de RAM ; sur 8 Go de VRAM, commencer en 4K avec un agrandisseur tuilé (réglages Forge).
+- Fermer Forge, installer le nouveau gestionnaire, lancer Forge ou cliquer sur Installer / actualiser les presets et Studio FR. Les presets personnels et modèles restent en place.
+Tests CI : assemblage des prompts, dimensions et garde-fous, syntaxe, installateur. Intégration réelle, retouche et VRAM non benchmarkées.
 
 ## Nouveautés v0.6.0
 Version précédente v0.5.0 : fonctionnement des presets confirmé par le test utilisateur.

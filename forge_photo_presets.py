@@ -9,6 +9,9 @@ CUSTOM_LOCK=threading.Lock()
 spec=importlib.util.spec_from_file_location("forge_photo_core",Path(__file__).resolve().parent.parent/"photo_presets_core.py")
 core=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(core)
+studio_spec=importlib.util.spec_from_file_location('forge_studio_core',Path(__file__).resolve().parent.parent/'studio_core.py')
+studio_core=importlib.util.module_from_spec(studio_spec)
+studio_spec.loader.exec_module(studio_core)
 IDS={
     "txt2img_prompt":"prompt","txt2img_neg_prompt":"negative",
     "txt2img_width":"width","txt2img_height":"height",
@@ -50,6 +53,14 @@ class Script(scripts.Script):
             hires=gr.Checkbox(value=False,label="Amélioration haute résolution 1,5× (facultative)")
             apply=gr.Button("Appliquer le preset photo",interactive=False)
             status=gr.Textbox(value="Connexion aux réglages Forge…",label="État du preset",interactive=False)
+            with gr.Accordion("Studio photo — objectif et lumière",open=False):
+                lens=gr.Dropdown(list(studio_core.LENSES),value="Aucun",label="Objectif")
+                aperture=gr.Dropdown(list(studio_core.APERTURES),value="Aucune",label="Ouverture")
+                light=gr.Dropdown(list(studio_core.LIGHTS),value="Aucun",label="Éclairage")
+                detail=gr.Dropdown(list(studio_core.DETAILS),value="Aucun",label="Détails à privilégier")
+                studio_button=gr.Button("Appliquer les réglages photographiques",interactive=False)
+                studio_state=gr.State(("", ""))
+                gr.Markdown("Ces choix enrichissent la description ; ils simulent une intention photographique, pas une vraie optique.")
             with gr.Accordion("Mes presets personnalisés",open=False):
                 name=gr.Textbox(label="Nom du nouveau preset")
                 save=gr.Button("Sauvegarder les réglages actuels",interactive=False)
@@ -58,14 +69,14 @@ class Script(scripts.Script):
                 personal=gr.Dropdown(names,label="Mes presets")
                 load=gr.Button("Charger mon preset",interactive=False)
                 gr.Markdown("Les réglages sont stockés localement. Les descriptions, images et graines ne sont pas enregistrées.")
-            for component in (preset,family,hires,status,name,personal):
+            for component in (preset,family,hires,status,name,personal,lens,aperture,light,detail):
                 component.do_not_save_to_config=True
-        self.controls=(preset,family,hires,apply,status,name,save,personal,load)
+        self.controls=(preset,family,hires,apply,status,name,save,personal,load,lens,aperture,light,detail,studio_button,studio_state)
         self.try_bind()
         return []
     def try_bind(self):
         if self.bound or self.controls is None or not all(k in self.components for k in KEYS): return
-        preset,family,hires,button,status,namebox,save,personal,load=self.controls
+        preset,family,hires,button,status,namebox,save,personal,load,lens,aperture,light,detail,studio_button,studio_state=self.controls
         components=self.components.copy()
         def apply_settings(name,model,high,prompt,negative):
             try:
@@ -113,6 +124,13 @@ class Script(scripts.Script):
             except Exception as exc: return [gr.update() for _ in KEYS]+[str(exc)]
         save.click(save_current,inputs=[namebox]+[components[k] for k in core.CUSTOM_KEYS],outputs=[personal,status],show_progress=False)
         load.click(load_current,inputs=[personal],outputs=[components[k] for k in KEYS]+[status],show_progress=False)
+        def apply_studio(prompt,negative,lens,aperture,light,detail,previous):
+            try:
+                p,n,state=studio_core.studio(prompt,negative,lens,aperture,light,detail,previous)
+                return p,n,state,"Studio photo appliqué ; sujet conservé."
+            except Exception as exc:return gr.update(),gr.update(),previous,str(exc)
+        studio_button.click(apply_studio,[components["prompt"],components["negative"],lens,aperture,light,detail,studio_state],[components["prompt"],components["negative"],studio_state,status],show_progress=False)
+        studio_button.interactive=True
         save.interactive=True
         load.interactive=True
         button.interactive=True
