@@ -5,7 +5,7 @@ Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 if($SelfTest){foreach($file in @('Backend.ps1','localization_fr.py','fr_FR_Forge_Windows.json','LICENSE-Language-Diffusion.txt','creation_core.py','forge_fr_assistant.py','ForgeSettings.ps1','photo_presets_core.py','forge_photo_presets.py')){if(-not (Test-Path (Join-Path $PSScriptRoot $file))){throw "Fichier absent : $file"}};exit 0}
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.5.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false
+$form.Text='Forge Windows 11 • v0.6.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
 function Button($t,$x,$y,$width,$cb){$b=New-Object Windows.Forms.Button;$b.Text=$t;$b.SetBounds($x,$y,$width,34);$b.Add_Click($cb);$form.Controls.Add($b);return $b}
@@ -33,8 +33,9 @@ $refiner=Button 'SDXL Refiner • 6,08 Go' 350 490 310 {AcceptModel 'Refiner' 'h
 $versions=Button 'Vérifier les versions GitHub' 20 538 640 {Start-Process 'https://github.com/philippe015/Forge-Windows-11/releases/latest'}
 $photo=Button 'Appliquer le profil photoréaliste au démarrage' 20 587 640 {if([Windows.Forms.MessageBox]::Show('Fermez Forge. Appliquer les réglages photo aux valeurs par défaut ? Une sauvegarde sera créée.','Profil photo','YesNo','Question') -eq 'Yes'){StartTask 'Photo'}}
 $presets=Button 'Installer / actualiser les presets photo' 20 635 640 {StartTask 'Presets'}
-$null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 694 640 32
-$controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs,$fr,$en,$assistant,$refiner,$versions,$photo,$presets)
+$models=Button 'Modèles photoréalistes (RealVisXL / Juggernaut / Realistic Vision)' 20 682 640 {PhotoModels}
+$null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 734 640 32
+$controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs,$fr,$en,$assistant,$refiner,$versions,$photo,$presets,$models)
 $script:process=$null;$script:launchAfter=$false
 function ErrorBox($message){[void][Windows.Forms.MessageBox]::Show([string]$message,'Forge','OK','Error')}
 function RootPath {if([string]::IsNullOrWhiteSpace($path.Text)){throw 'Choisissez un dossier.'};if(-not [IO.Path]::IsPathRooted($path.Text)){throw 'Choisissez un chemin absolu.'};[IO.Path]::GetFullPath($path.Text)}
@@ -56,6 +57,24 @@ function AcceptModel($action,$url){
   Start-Process $url
   if([Windows.Forms.MessageBox]::Show('Après lecture, acceptez-vous les conditions de la licence de ce modèle ?','Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
  }catch{ErrorBox $_}
+}
+function PhotoModels {
+ $dlg=New-Object Windows.Forms.Form
+ $dlg.Text='Modèles photoréalistes';$dlg.ClientSize=New-Object Drawing.Size(490,290);$dlg.StartPosition='CenterParent';$dlg.Font=$form.Font
+ $list=New-Object Windows.Forms.ComboBox;$list.DropDownStyle='DropDownList';$list.SetBounds(18,25,454,32)
+ [void]$list.Items.AddRange(@('RealVisXL V5.0 FP16 - SDXL - 6,94 Go','Juggernaut XL v9 - SDXL - 7,11 Go','Realistic Vision V6 - SD 1.5 + VAE - 2,47 Go'))
+ $list.SelectedIndex=0;$dlg.Controls.Add($list)
+ $info=New-Object Windows.Forms.Label;$info.SetBounds(18,75,454,120);$info.Text='Sélectionnez un modèle. Les fichiers sont vérifiés par SHA256. Pour Realistic Vision, le VAE associé est inclus. Aucun modèle existant ne sera écrasé.';$dlg.Controls.Add($info)
+ $ok=New-Object Windows.Forms.Button;$ok.Text='Lire la licence et installer';$ok.SetBounds(18,215,454,40);$ok.DialogResult=[Windows.Forms.DialogResult]::OK;$dlg.Controls.Add($ok);$dlg.AcceptButton=$ok
+ try {
+  if($dlg.ShowDialog($form) -eq [Windows.Forms.DialogResult]::OK){
+   switch($list.SelectedIndex){
+    0 {AcceptModel 'RealVisXL' 'https://huggingface.co/SG161222/RealVisXL_V5.0'}
+    1 {AcceptModel 'JuggernautXL' 'https://huggingface.co/RunDiffusion/Juggernaut-XL-v9'}
+    2 {AcceptModel 'RealisticVision' 'https://huggingface.co/SG161222/Realistic_Vision_V6.0_B1_noVAE'}
+   }
+  }
+ }finally{$dlg.Dispose()}
 }
 function LaunchForge {try{$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
 function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}

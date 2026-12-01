@@ -1,6 +1,14 @@
-# Forge Windows 11 — v0.5.0 FR Preview
+# Forge Windows 11 — v0.6.0 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Nouveautés v0.6.0
+Version précédente v0.5.0 : fonctionnement des presets confirmé par le test utilisateur.
+- Gestionnaire > **Modèles photoréalistes** : RealVisXL V5.0 FP16 (6,94 Go), Juggernaut XL v9 (7,11 Go), Realistic Vision V6 FP16 (2,13 Go + VAE 335 Mo). Fichiers officiels Hugging Face, empreintes SHA256 issues de leurs pages de fichiers. Lecture et acceptation des licences requises. Redémarrer Forge ou actualiser la liste puis sélectionner le checkpoint. Pour Realistic Vision, conserver le VAE automatique ou sélectionner le VAE associé.
+- Dans les presets, **Automatique** détecte la famille des modèles connus par leur nom et la VRAM CUDA. Pour les modèles inconnus, sélectionner la famille manuellement ; Flux, SD3, Lightning, Turbo et Refiner ont des réglages distincts. Haute résolution refusée en mode automatique VRAM limitée ; utiliser agrandissement séparé. Il ne s'agit pas d'un benchmark ni d'une modification des allocations mémoire de Forge.
+- 11 presets : ajout de Macro, Animaux, Architecture, Automobile, Studio professionnel. Les prompts restent modifiables. Réglages Juggernaut adaptés à sa fiche : DPM++ 2M Karras, CFG 5, 30 étapes minimum.
+- **Mes presets personnalisés** : enregistrer les réglages sous un nom unique et les recharger. Fichier JSON local dans l'extension, aucune description ni image enregistrée. Maximum 100 presets, pas d'écrasement silencieux.
+Tests automatisés : logique des presets, détection par nom, sauvegarde et lecture JSON, syntaxe et installateur. Téléchargements multi-Go, qualité GPU et intégration réelle de la nouvelle UI restent à tester.
 
 ## Presets photo réaliste (v0.5.0)
 Dans **Texte vers image**, section génération (près des scripts), ouvrez **Presets photo réaliste**, choisissez Général, Portrait, Paysage, Nuit / Ville, Intérieur ou Noël / Illuminations. Sélectionnez la famille correspondant au checkpoint (SDXL, SDXL - VRAM limitée, SD 1.5), puis cliquez sur **Appliquer le preset photo**. Les réglages et les suffixes photo sont appliqués aux champs existants, sans effacer le sujet ni le prompt négatif personnel. Les suffixes ajoutés par les presets sont remplaçables et ne s'accumulent pas. Haute résolution 1,5× facultative, débruitage 0,25 et 12 étapes ; désactivée par défaut. Le checkpoint et la graine ne sont pas modifiés. Pour le photoréalisme, utiliser RealVisXL, Juggernaut XL ou Realistic Vision selon la famille. Les presets sont indicatifs, non benchmarkés.

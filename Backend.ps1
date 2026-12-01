@@ -1,5 +1,5 @@
 ﻿param(
- [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo','Presets','Launch')][string]$Action,
+ [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo','Presets','Launch','RealVisXL','JuggernautXL','RealisticVision')][string]$Action,
  [Parameter(Mandatory=$true)][string]$Destination
 )
 $ErrorActionPreference='Stop'
@@ -117,11 +117,11 @@ function InstallForge {
  Remove-Item -LiteralPath $archive -Force
  if((Test-Path -LiteralPath $stage) -and -not (Get-ChildItem -LiteralPath $stage -Force)){Remove-Item -LiteralPath $stage}
 }
-function AddModel([string]$Repo,[string]$Name,[string]$Hash,[long]$Bytes){
+function AddModel([string]$Repo,[string]$Name,[string]$Hash,[long]$Bytes,[string]$LocalName=$Name){
  if(-not (ValidForge)){throw 'Installez Forge avant les modèles.'}
  $dir=Join-Path $root 'webui\models\Stable-diffusion'
  New-Item -ItemType Directory -Path $dir -Force | Out-Null
- $model=Join-Path $dir $Name
+ $model=Join-Path $dir $LocalName
  if(Test-Path -LiteralPath $model){
   if((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash -eq $Hash){Write-Host 'Modèle déjà installé et vérifié.';return}
   throw 'Un fichier du même nom existe avec une empreinte différente. Aucun écrasement.'
@@ -165,6 +165,12 @@ try {
     try {InstallForge} catch {Write-Host 'Réinstallation échouée ; sauvegarde intacte.';throw}
     if($backup){Write-Host 'Restaurez manuellement models, outputs et paramètres depuis la sauvegarde si nécessaire.'}
    }
+  }
+  RealVisXL {AddModel 'SG161222/RealVisXL_V5.0' 'RealVisXL_V5.0_fp16.safetensors' '6a35a7855770ae9820a3c931d4964c3817b6d9e3c6f9c4dabb5b3a94e5643b80' 8GB}
+  JuggernautXL {AddModel 'RunDiffusion/Juggernaut-XL-v9' 'Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors' 'c9e3e68f89b8e38689e1097d4be4573cf308de4e3fd044c64ca697bdb4aa8bca' 8GB}
+  RealisticVision {
+   AddModel 'stabilityai/sd-vae-ft-mse-original' 'vae-ft-mse-840000-ema-pruned.safetensors' '735e4c3a447a3255760d7f86845f09f937809baa529c17370d83e4c3758f3c75' 1GB 'Realistic_Vision_V6.0_NV_B1_fp16.vae.safetensors'
+   AddModel 'SG161222/Realistic_Vision_V6.0_B1_noVAE' 'Realistic_Vision_V6.0_NV_B1_fp16.safetensors' 'c48bfd159cd7a6507b128685e963c398fa72399cefafaf603781df50ce836cc7' 3GB
   }
   SDXL {AddModel 'stabilityai/stable-diffusion-xl-base-1.0' 'sd_xl_base_1.0.safetensors' '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' 9GB}
   Refiner {AddModel 'stabilityai/stable-diffusion-xl-refiner-1.0' 'sd_xl_refiner_1.0.safetensors' '7440042bbdc8a24813002c09b6b69b64dc90fded4472613437b7f55f9b7d9c5f' 8GB}
