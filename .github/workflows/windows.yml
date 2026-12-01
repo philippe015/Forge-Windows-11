@@ -4,16 +4,34 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+concurrency:
+  group: forge-build-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-2025
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install Inno Setup
+      - name: Locate Inno Setup (install only if absent)
         shell: powershell
-        run: choco install innosetup --version=6.4.3 -y --no-progress
+        run: |
+          $paths = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+          $compiler = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $compiler) {
+            $command = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($command) { $compiler = $command.Source }
+          }
+          if (-not $compiler) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed ($LASTEXITCODE)" }
+            $compiler = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $compiler) { throw 'ISCC.exe not found' }
+          Write-Host "Using $compiler"
+          (Get-Item $compiler).VersionInfo | Select-Object ProductVersion, FileVersion
       - name: Parse scripts and build
         shell: powershell
         run: .\build-windows.ps1
@@ -21,8 +39,8 @@ jobs:
         shell: powershell
         run: |
           $target = Join-Path $env:TEMP 'ForgeSetupTest'
-          $proc = Start-Process .\dist\Forge-Windows-11-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="'+$target+'"') -Wait -PassThru
-          if ($proc.ExitCode -ne 0) { throw "Setup failed $($proc.ExitCode)" }
+          $proc = Start-Process .\dist\Forge-Windows-11-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="'+(Join-Path $env:TEMP 'ForgeSetupTest.log')+'"'),('/DIR="'+$target+'"') -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { Get-Content (Join-Path $env:TEMP 'ForgeSetupTest.log') -ErrorAction SilentlyContinue; throw "Setup failed $($proc.ExitCode)" }
           if (!(Test-Path (Join-Path $target 'manager\Backend.ps1'))) { throw 'Backend missing' }
           $proc = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $target 'manager\Manager.ps1')+'"'),'-SelfTest' -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw 'Manager self-test failed' }
