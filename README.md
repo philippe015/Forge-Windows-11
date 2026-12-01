@@ -1,6 +1,9 @@
-# Forge Windows 11 — v0.8.0 FR Preview
+# Forge Windows 11 — v0.8.1 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Correctif v0.8.1 — installation des modèles
+Le gestionnaire vérifie la présence de Forge avant l'acceptation de la licence des modèles. Si Forge est absent, installez le moteur ou sélectionnez le dossier parent de l'installation existante. Les erreurs du backend sont affichées avec leur cause. Aucun modèle ni preset existant n'est supprimé. Le self-test vérifie la détection des dossiers complets et incomplets.
 
 ## Nouveautés v0.8.0 — Presets photo avancés
 Version v0.7.0 : compilation réussie et fonctionnement confirmé par l'utilisateur.

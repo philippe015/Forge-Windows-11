@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=ForgeWindows11Community
 AppName=Forge Windows 11
-AppVersion=0.8.0
+AppVersion=0.8.1
 AppPublisher=Forge Windows 11 Community
 DefaultDirName={localappdata}\Forge-Windows-11
 DefaultGroupName=Forge Windows 11

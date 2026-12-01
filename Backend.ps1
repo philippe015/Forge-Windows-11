@@ -1,6 +1,7 @@
 ﻿param(
  [Parameter(Mandatory=$true)][ValidateSet('Install','Update','Repair','SDXL','SD15','French','English','Assistant','Refiner','Photo','Presets','Launch','RealVisXL','JuggernautXL','RealisticVision')][string]$Action,
- [Parameter(Mandatory=$true)][string]$Destination
+ [Parameter(Mandatory=$true)][string]$Destination,
+ [string]$ErrorFile
 )
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
@@ -120,7 +121,7 @@ function InstallForge {
  if((Test-Path -LiteralPath $stage) -and -not (Get-ChildItem -LiteralPath $stage -Force)){Remove-Item -LiteralPath $stage}
 }
 function AddModel([string]$Repo,[string]$Name,[string]$Hash,[long]$Bytes,[string]$LocalName=$Name){
- if(-not (ValidForge)){throw 'Installez Forge avant les modèles.'}
+ if(-not (ValidForge)){throw "Forge absent ou incomplet dans $root. Installez le moteur ou sélectionnez son dossier parent avant de télécharger un modèle."}
  $dir=Join-Path $root 'webui\models\Stable-diffusion'
  New-Item -ItemType Directory -Path $dir -Force | Out-Null
  $model=Join-Path $dir $LocalName
@@ -179,7 +180,12 @@ try {
   SD15 {AddModel 'stable-diffusion-v1-5/stable-diffusion-v1-5' 'v1-5-pruned-emaonly.safetensors' '6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa' 6GB}
  }
  Write-Host 'Opération terminée.' -ForegroundColor Green
-} catch {Write-Host "ERREUR : $_" -ForegroundColor Red;$rc=1} finally {
+} catch {
+ $detail=$_.Exception.Message
+ Write-Host "ERREUR : $detail" -ForegroundColor Red
+ if($ErrorFile){try{[IO.File]::WriteAllText($ErrorFile,$detail,[Text.Encoding]::UTF8)}catch{}}
+ $rc=1
+} finally {
  try {Stop-Transcript | Out-Null} catch {}
  if($lock){$lock.Dispose()}
 }

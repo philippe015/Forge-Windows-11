@@ -2,10 +2,28 @@
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
-if($SelfTest){foreach($file in @('Backend.ps1','localization_fr.py','fr_FR_Forge_Windows.json','LICENSE-Language-Diffusion.txt','creation_core.py','forge_fr_assistant.py','ForgeSettings.ps1','photo_presets_core.py','forge_photo_presets.py','studio_core.py','forge_studio.py')){if(-not (Test-Path (Join-Path $PSScriptRoot $file))){throw "Fichier absent : $file"}};exit 0}
+function TestForgeReady([string]$Parent) {
+ $engine=Join-Path $Parent 'Forge'
+ return ((Test-Path -LiteralPath (Join-Path $engine 'run.bat') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $engine 'update.bat') -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $engine 'webui\launch.py') -PathType Leaf))
+}
+function ForgeMissingMessage([string]$Parent) {
+ $engine=Join-Path $Parent 'Forge'
+ if(Test-Path -LiteralPath $engine){return "Installation Forge incomplète dans : $engine. Vérifiez le dossier parent ou utilisez Réparer après avoir sauvegardé vos données."}
+ return "Forge absent dans : $engine. Cliquez sur Installer Forge ou choisissez le dossier parent d'une installation existante avec Parcourir."
+}
+if($SelfTest){foreach($file in @('Backend.ps1','localization_fr.py','fr_FR_Forge_Windows.json','LICENSE-Language-Diffusion.txt','creation_core.py','forge_fr_assistant.py','ForgeSettings.ps1','photo_presets_core.py','forge_photo_presets.py','studio_core.py','forge_studio.py')){if(-not (Test-Path (Join-Path $PSScriptRoot $file))){throw "Fichier absent : $file"}};
+ $test=Join-Path ([IO.Path]::GetTempPath()) ('forge-path-test-'+[guid]::NewGuid().ToString('N'))
+ try {
+  New-Item -ItemType Directory -Path (Join-Path $test 'Forge\webui') -Force | Out-Null
+  if(TestForgeReady $test){throw 'Incomplete Forge incorrectly recognized'}
+  foreach($name in @('run.bat','update.bat','webui\launch.py')){New-Item -ItemType File -Path (Join-Path (Join-Path $test 'Forge') $name) | Out-Null}
+  if(-not (TestForgeReady $test)){throw 'Complete Forge not recognized'}
+ }finally{Remove-Item -LiteralPath $test -Recurse -Force}
+ exit 0
+}
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.8.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
+$form.Text='Forge Windows 11 • v0.8.1 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
 function Button($t,$x,$y,$width,$cb){$b=New-Object Windows.Forms.Button;$b.Text=$t;$b.SetBounds($x,$y,$width,34);$b.Add_Click($cb);$form.Controls.Add($b);return $b}
@@ -36,15 +54,30 @@ $presets=Button 'Installer / actualiser les presets et Studio FR' 20 635 640 {St
 $models=Button 'Modèles photoréalistes (RealVisXL / Juggernaut / Realistic Vision)' 20 682 640 {PhotoModels}
 $null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 734 640 32
 $controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs,$fr,$en,$assistant,$refiner,$versions,$photo,$presets,$models)
-$script:process=$null;$script:launchAfter=$false
+$script:process=$null;$script:launchAfter=$false;$script:errorFile=$null
 function ErrorBox($message){[void][Windows.Forms.MessageBox]::Show([string]$message,'Forge','OK','Error')}
 function RootPath {if([string]::IsNullOrWhiteSpace($path.Text)){throw 'Choisissez un dossier.'};if(-not [IO.Path]::IsPathRooted($path.Text)){throw 'Choisissez un chemin absolu.'};[IO.Path]::GetFullPath($path.Text)}
-function RefreshStatus {try{$r=RootPath;$status.Text=if(Test-Path -LiteralPath (Join-Path $r 'Forge\run.bat')){'Installation détectée.'}else{'Forge non installé. Langue sélectionnable avant installation.'}}catch{$status.Text='Dossier invalide.'}}
+function RefreshStatus {
+ try {
+  $r=RootPath
+  if(TestForgeReady $r){$status.Text='Installation Forge détectée.'}
+  elseif(Test-Path -LiteralPath (Join-Path $r 'Forge')){$status.Text='Forge incomplet : vérifier le dossier ou utiliser Réparer.'}
+  else{$status.Text='Forge absent : installer le moteur ou choisir son dossier parent.'}
+ }catch{$status.Text='Dossier invalide.'}
+}
+function RequireForge {
+ $r=RootPath
+ if(TestForgeReady $r){return $true}
+ [void][Windows.Forms.MessageBox]::Show((ForgeMissingMessage $r),'Installation Forge requise','OK','Information')
+ return $false
+}
 function StartTask($action,[bool]$after=$false){
  try {
   if($script:process){return}
   $r=RootPath;$backend=Join-Path $PSScriptRoot 'Backend.ps1'
-  $cmd="& '"+$backend.Replace("'","''")+"' -Action '"+$action+"' -Destination '"+$r.Replace("'","''")+"'; exit `$LASTEXITCODE"
+  if($action -notin @('Install','Repair','French','English') -and -not (RequireForge)){return}
+  $script:errorFile=Join-Path ([IO.Path]::GetTempPath()) ('forge-error-'+[guid]::NewGuid().ToString('N')+'.txt')
+  $cmd="& '"+$backend.Replace("'","''")+"' -Action '"+$action+"' -Destination '"+$r.Replace("'","''")+"' -ErrorFile '"+$script:errorFile.Replace("'","''")+"'; exit `$LASTEXITCODE"
   $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
   $script:process=Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded) -PassThru
   $script:launchAfter=$after
@@ -53,12 +86,14 @@ function StartTask($action,[bool]$after=$false){
 }
 function AcceptModel($action,$url){
  try {
+  if(-not (RequireForge)){return}
   if([Windows.Forms.MessageBox]::Show("Ouvrir la fiche du modèle et sa licence ?`n$url",'Licence','YesNo','Question') -ne 'Yes'){return}
   Start-Process $url
   if([Windows.Forms.MessageBox]::Show('Après lecture, acceptez-vous les conditions de la licence de ce modèle ?','Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
  }catch{ErrorBox $_}
 }
 function PhotoModels {
+ if(-not (RequireForge)){return}
  $dlg=New-Object Windows.Forms.Form
  $dlg.Text='Modèles photoréalistes';$dlg.ClientSize=New-Object Drawing.Size(490,290);$dlg.StartPosition='CenterParent';$dlg.Font=$form.Font
  $list=New-Object Windows.Forms.ComboBox;$list.DropDownStyle='DropDownList';$list.SetBounds(18,25,454,32)
@@ -79,7 +114,7 @@ function PhotoModels {
 function LaunchForge {try{$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
 function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}
 $timer=New-Object Windows.Forms.Timer;$timer.Interval=500
-$timer.Add_Tick({if($script:process -and $script:process.HasExited){$timer.Stop();$rc=$script:process.ExitCode;$script:process.Dispose();$script:process=$null;foreach($c in $controls){$c.Enabled=$true};RefreshStatus;if($rc -eq 0){$status.Text='Opération terminée.';if($script:launchAfter){LaunchForge}}else{ErrorBox "Échec (code $rc). Consultez le journal."};$script:launchAfter=$false}})
+$timer.Add_Tick({if($script:process -and $script:process.HasExited){$timer.Stop();$rc=$script:process.ExitCode;$script:process.Dispose();$script:process=$null;foreach($c in $controls){$c.Enabled=$true};RefreshStatus;if($rc -eq 0){$status.Text='Opération terminée.';if($script:launchAfter){LaunchForge}}else{$detail=if($script:errorFile -and (Test-Path -LiteralPath $script:errorFile)){Get-Content -LiteralPath $script:errorFile -Raw -Encoding UTF8}else{"Échec (code $rc). Consultez le journal."};ErrorBox $detail};if($script:errorFile){Remove-Item -LiteralPath $script:errorFile -Force -ErrorAction SilentlyContinue;$script:errorFile=$null};$script:launchAfter=$false}})
 $path.Add_TextChanged({RefreshStatus})
 $form.Add_FormClosing({param($sender,$e) if($script:process -and -not $script:process.HasExited){$e.Cancel=$true;ErrorBox 'Attendez la fin de l’’opération avant de fermer.'}})
 try {
