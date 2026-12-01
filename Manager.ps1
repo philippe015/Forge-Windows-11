@@ -1,0 +1,65 @@
+﻿param([string]$Destination="$env:LOCALAPPDATA\Forge-Windows-11",[switch]$SelfTest)
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+[Windows.Forms.Application]::EnableVisualStyles()
+if($SelfTest){if(-not (Test-Path (Join-Path $PSScriptRoot 'Backend.ps1'))){throw 'Backend absent'};exit 0}
+$Destination=[IO.Path]::GetFullPath($Destination)
+$form=New-Object Windows.Forms.Form
+$form.Text='Forge Windows 11 • v0.2.0 Preview';$form.ClientSize=New-Object Drawing.Size(680,495);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false
+$form.Font=New-Object Drawing.Font('Segoe UI',10)
+function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
+function Button($t,$x,$y,$width,$cb){$b=New-Object Windows.Forms.Button;$b.Text=$t;$b.SetBounds($x,$y,$width,34);$b.Add_Click($cb);$form.Controls.Add($b);return $b}
+$title=Label 'FORGE  /  IA LOCALE' 18 12 640 35;$title.Font=New-Object Drawing.Font('Segoe UI',19,[Drawing.FontStyle]::Bold)
+$gpuLabel=Label 'GPU : détection...' 20 53 640 54
+$null=Label 'Dossier de données (sélectionnez le dossier parent de Forge)' 20 109 630 25
+$path=New-Object Windows.Forms.TextBox;$path.SetBounds(20,136,490,28);$path.Text=$Destination;$form.Controls.Add($path)
+$browse=Button 'Parcourir...' 522 132 138 {$d=New-Object Windows.Forms.FolderBrowserDialog;try{if($d.ShowDialog() -eq 'OK'){$path.Text=$d.SelectedPath}}finally{$d.Dispose()}}
+$status=Label '' 20 170 640 30
+$null=Label 'Installation et maintenance' 20 207 640 24
+$install=Button 'Installer Forge' 20 234 200 {StartTask 'Install'}
+$update=Button 'Mettre à jour' 240 234 200 {StartTask 'Update'}
+$repair=Button 'Réparer' 460 234 200 {if([Windows.Forms.MessageBox]::Show('La réparation relance la mise à jour ou sauvegarde le dossier incomplet avant réinstallation. Fermez Forge. Continuer ?','Réparer','YesNo','Warning') -eq 'Yes'){StartTask 'Repair'}}
+$null=Label 'Modèles IA (licence à accepter avant téléchargement)' 20 279 640 24
+$sdxl=Button 'SDXL 1.0 • 6,94 Go' 20 306 310 {AcceptModel 'SDXL' 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0'}
+$sd15=Button 'SD 1.5 • 4,27 Go' 350 306 310 {AcceptModel 'SD15' 'https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5'}
+$auto=New-Object Windows.Forms.CheckBox;$auto.Text='Mettre à jour Forge avant ce lancement (facultatif)';$auto.SetBounds(20,350,640,28);$form.Controls.Add($auto)
+$launch=Button 'Lancer Forge' 20 390 200 {if($auto.Checked){StartTask 'Update' $true}else{LaunchForge}}
+$images=Button 'Ouvrir mes images' 240 390 200 {OpenData 'Forge\webui\outputs'}
+$logs=Button 'Journal' 460 390 200 {OpenData 'maintenance.log'}
+$null=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 450 640 32
+$controls=@($path,$browse,$install,$update,$repair,$sdxl,$sd15,$auto,$launch,$images,$logs)
+$script:process=$null;$script:launchAfter=$false
+function ErrorBox($message){[void][Windows.Forms.MessageBox]::Show([string]$message,'Forge','OK','Error')}
+function RootPath {if([string]::IsNullOrWhiteSpace($path.Text)){throw 'Choisissez un dossier.'};if(-not [IO.Path]::IsPathRooted($path.Text)){throw 'Choisissez un chemin absolu.'};[IO.Path]::GetFullPath($path.Text)}
+function RefreshStatus {try{$r=RootPath;$status.Text=if(Test-Path -LiteralPath (Join-Path $r 'Forge\run.bat')){'Installation détectée.'}else{'Forge non installé dans ce dossier.'}}catch{$status.Text='Dossier invalide.'}}
+function StartTask($action,[bool]$after=$false){
+ try {
+  if($script:process){return}
+  $r=RootPath;$backend=Join-Path $PSScriptRoot 'Backend.ps1'
+  $cmd="& '"+$backend.Replace("'","''")+"' -Action '"+$action+"' -Destination '"+$r.Replace("'","''")+"'; exit `$LASTEXITCODE"
+  $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+  $script:process=Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded) -PassThru
+  $script:launchAfter=$after
+  foreach($c in $controls){$c.Enabled=$false};$status.Text='Opération en cours. Consultez la console.';$timer.Start()
+ }catch{ErrorBox $_}
+}
+function AcceptModel($action,$url){
+ try {
+  if([Windows.Forms.MessageBox]::Show("Ouvrir la fiche du modèle et sa licence ?`n$url",'Licence','YesNo','Question') -ne 'Yes'){return}
+  Start-Process $url
+  if([Windows.Forms.MessageBox]::Show('Après lecture, acceptez-vous les conditions de la licence de ce modèle ?','Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
+ }catch{ErrorBox $_}
+}
+function LaunchForge {try{$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
+function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}
+$timer=New-Object Windows.Forms.Timer;$timer.Interval=500
+$timer.Add_Tick({if($script:process -and $script:process.HasExited){$timer.Stop();$rc=$script:process.ExitCode;$script:process.Dispose();$script:process=$null;foreach($c in $controls){$c.Enabled=$true};RefreshStatus;if($rc -eq 0){$status.Text='Opération terminée.';if($script:launchAfter){LaunchForge}}else{ErrorBox "Échec (code $rc). Consultez le journal."};$script:launchAfter=$false}})
+$path.Add_TextChanged({RefreshStatus})
+$form.Add_FormClosing({param($sender,$e) if($script:process -and -not $script:process.HasExited){$e.Cancel=$true;ErrorBox 'Attendez la fin de l’opération avant de fermer.'}})
+try {
+ $smi=Get-Command nvidia-smi.exe -ErrorAction SilentlyContinue
+ if($smi){$gpu=@(& $smi.Source --query-gpu=name,memory.total --format=csv,noheader,nounits);if($LASTEXITCODE -ne 0){throw 'nvidia-smi indisponible'};$gpuLabel.Text=($gpu -join ' | ')+' Mio. Réglages mémoire automatiques de Forge.'}
+ else {$names=@(Get-CimInstance Win32_VideoController | Where-Object Name -Match 'NVIDIA' | Select-Object -ExpandProperty Name);$gpuLabel.Text=if($names){($names -join ' | ')+' • VRAM non mesurée'}else{'Aucun GPU NVIDIA détecté.'}}
+}catch{$gpuLabel.Text='GPU : détection indisponible.'}
+RefreshStatus
+[void]$form.ShowDialog();$timer.Dispose();$form.Dispose()
