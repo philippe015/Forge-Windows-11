@@ -1,0 +1,14 @@
+﻿$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+foreach($file in @('Backend.ps1','Manager.ps1','build-windows.ps1')){
+ $tokens=$null;$errors=$null
+ [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $file),[ref]$tokens,[ref]$errors)
+ if($errors.Count){throw ($errors | Out-String)}
+}
+$paths=@("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe","$env:ProgramFiles\Inno Setup 6\ISCC.exe")
+$iscc=$paths | Where-Object {Test-Path $_} | Select-Object -First 1
+if(-not $iscc){$cmd=Get-Command ISCC.exe -ErrorAction SilentlyContinue;if($cmd){$iscc=$cmd.Source}}
+if(-not $iscc){throw 'Installez Inno Setup 6 (https://jrsoftware.org/isdl.php).'}
+& $iscc (Join-Path $PSScriptRoot 'ForgeSetup.iss')
+if($LASTEXITCODE -ne 0){throw 'Compilation Inno Setup échouée.'}
+Get-FileHash -Algorithm SHA256 (Join-Path $PSScriptRoot 'dist\Forge-Windows-11-Setup.exe')
