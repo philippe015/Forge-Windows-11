@@ -1,4 +1,4 @@
-﻿param([string]$Destination="$env:LOCALAPPDATA\Forge-Windows-11",[switch]$SelfTest)
+﻿param([string]$Destination="$env:LOCALAPPDATA\Forge-Windows-11",[switch]$SelfTest,[switch]$Portable)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
@@ -21,17 +21,26 @@ if($SelfTest){foreach($file in @('Backend.ps1','localization_fr.py','fr_FR_Forge
  }finally{Remove-Item -LiteralPath $test -Recurse -Force}
  exit 0
 }
+if($Portable){
+ $Destination=Split-Path -Parent $PSScriptRoot
+ . (Join-Path $PSScriptRoot 'PortableSupport.ps1')
+ try {Test-ForgePortableStorage $Destination;Set-ForgePortableEnvironment $Destination}
+ catch {[void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Forge nomade','OK','Error');exit 1}
+}
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.8.1 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
+$form.Text='Forge Windows 11 • v0.9.0 FR Preview';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
+if($Portable){$form.Text='Forge Windows 11 • v0.9.0 FR NOMADE'}
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
 function Button($t,$x,$y,$width,$cb){$b=New-Object Windows.Forms.Button;$b.Text=$t;$b.SetBounds($x,$y,$width,34);$b.Add_Click($cb);$form.Controls.Add($b);return $b}
 $title=Label 'FORGE  /  IA LOCALE' 18 12 640 35;$title.Font=New-Object Drawing.Font('Segoe UI',19,[Drawing.FontStyle]::Bold)
+if($Portable){$title.Text='FORGE / NOMADE USB'}
 $gpuLabel=Label 'GPU : détection...' 20 53 640 54
 $null=Label 'Dossier de données (sélectionnez le dossier parent de Forge)' 20 109 630 25
 $path=New-Object Windows.Forms.TextBox;$path.SetBounds(20,136,490,28);$path.Text=$Destination;$form.Controls.Add($path)
 $browse=Button 'Parcourir...' 522 132 138 {$d=New-Object Windows.Forms.FolderBrowserDialog;try{if($d.ShowDialog() -eq 'OK'){$path.Text=$d.SelectedPath}}finally{$d.Dispose()}}
+if($Portable){$path.ReadOnly=$true;$browse.Visible=$false}
 $status=Label '' 20 170 640 30
 $null=Label 'Installation et maintenance' 20 207 640 24
 $install=Button 'Installer Forge' 20 234 200 {StartTask 'Install'}
@@ -41,7 +50,8 @@ $null=Label 'Modèles IA (licence à accepter avant téléchargement)' 20 279 64
 $sdxl=Button 'SDXL 1.0 • 6,94 Go' 20 306 310 {AcceptModel 'SDXL' 'https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0'}
 $sd15=Button 'SD 1.5 • 4,27 Go' 350 306 310 {AcceptModel 'SD15' 'https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5'}
 $auto=New-Object Windows.Forms.CheckBox;$auto.Text='Mettre à jour Forge avant ce lancement (facultatif)';$auto.SetBounds(20,350,640,28);$form.Controls.Add($auto)
-$launch=Button 'Lancer Forge' 20 390 200 {if($auto.Checked){StartTask 'Update' $true}else{StartTask 'Launch' $true}}
+if($Portable){$auto.Text='Démarrage hors ligne (après préparation complète)'}
+$launch=Button 'Lancer Forge' 20 390 200 {if(-not $Portable -and $auto.Checked){StartTask 'Update' $true}else{StartTask 'Launch' $true}}
 $images=Button 'Ouvrir mes images' 240 390 200 {OpenData 'Forge\webui\outputs'}
 $logs=Button 'Journal' 460 390 200 {OpenData 'maintenance.log'}
 $fr=Button 'Activer le français' 20 442 310 {StartTask 'French'}
@@ -111,7 +121,15 @@ function PhotoModels {
   }
  }finally{$dlg.Dispose()}
 }
-function LaunchForge {try{$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
+function LaunchForge {try{
+ if($Portable){
+  $scriptPath=Join-Path $PSScriptRoot 'Launch-Portable.ps1'
+  $arguments=@('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$scriptPath+'"'))
+  if($auto.Checked){$arguments+='-Offline'}
+  Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList $arguments -WorkingDirectory (RootPath)
+  return
+ }
+$r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
 function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}
 $timer=New-Object Windows.Forms.Timer;$timer.Interval=500
 $timer.Add_Tick({if($script:process -and $script:process.HasExited){$timer.Stop();$rc=$script:process.ExitCode;$script:process.Dispose();$script:process=$null;foreach($c in $controls){$c.Enabled=$true};RefreshStatus;if($rc -eq 0){$status.Text='Opération terminée.';if($script:launchAfter){LaunchForge}}else{$detail=if($script:errorFile -and (Test-Path -LiteralPath $script:errorFile)){Get-Content -LiteralPath $script:errorFile -Raw -Encoding UTF8}else{"Échec (code $rc). Consultez le journal."};ErrorBox $detail};if($script:errorFile){Remove-Item -LiteralPath $script:errorFile -Force -ErrorAction SilentlyContinue;$script:errorFile=$null};$script:launchAfter=$false}})

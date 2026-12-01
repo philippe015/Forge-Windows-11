@@ -1,6 +1,9 @@
-# Forge Windows 11 — v0.8.1 FR Preview
+# Forge Windows 11 — v0.9.0 FR Preview
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## Édition Nomade USB v0.9.0
+Téléchargez **Forge-Windows-11-Nomade.zip**, extrayez-le sur un SSD ou une clé USB NTFS/exFAT, puis ouvrez Lancer-Forge-Nomade.cmd. Première installation avec Internet ; le ZIP ne contient pas le moteur ni les modèles. Le dossier du support est automatiquement utilisé, avec Python embarqué et caches principaux locaux. Le mode hors ligne demande une préparation complète. Windows 11 x64 et NVIDIA/CUDA compatibles requis. Consultez [LIRE-MOI-NOMADE.md](LIRE-MOI-NOMADE.md) pour les limites, les instructions de migration et le test sur un autre PC. Le Setup.exe classique reste disponible.
 
 ## Correctif v0.8.1 — installation des modèles
 Le gestionnaire vérifie la présence de Forge avant l'acceptation de la licence des modèles. Si Forge est absent, installez le moteur ou sélectionnez le dossier parent de l'installation existante. Les erreurs du backend sont affichées avec leur cause. Aucun modèle ni preset existant n'est supprimé. Le self-test vérifie la détection des dossiers complets et incomplets.

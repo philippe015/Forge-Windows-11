@@ -77,7 +77,7 @@ function InstallPresets {
 function InstallAssistant {
  AssertStopped
  if(-not (ValidForge)){throw 'Installez Forge avant son assistant.'}
- $paths=@((Join-Path $root 'webui\venv\Scripts\python.exe'),(Join-Path $root 'system\python\python.exe'))
+ $paths=if($env:VENV_DIR -eq '-'){@((Join-Path $root 'system\python\python.exe'))}else{@((Join-Path $root 'webui\venv\Scripts\python.exe'),(Join-Path $root 'system\python\python.exe'))}
  $python=$paths | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
  if(-not $python){throw 'Python Forge introuvable.'}
  & $python -c "import sentencepiece"
