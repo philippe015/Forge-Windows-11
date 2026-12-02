@@ -29,7 +29,7 @@ if($Portable){
 }
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.10.0 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
+$form.Text='Forge Windows 11 • v0.10.1 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
 if($Portable){$form.Text='Forge Windows 11 • v0.9.0 FR NOMADE'}else{$env:FORGE_PHILOU_CLASSIC='1'}
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
@@ -66,7 +66,7 @@ $footer=Label 'Installation communautaire • Forge officiel par lllyasviel • 
 $themeOn=$null;$themeOff=$null
 if(-not $Portable){
  $form.ClientSize=New-Object Drawing.Size(900,680)
- $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.10.0'
+ $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.10.1'
  $form.BackColor=[Drawing.ColorTranslator]::FromHtml('#090E19')
  $form.ForeColor=[Drawing.ColorTranslator]::FromHtml('#E5EDF8')
  $form.Font=New-Object Drawing.Font('Segoe UI',10)
@@ -88,8 +88,10 @@ if(-not $Portable){
  $repair.SetBounds(236,310,200,38)
  $modelHeading.Text='02 / MODÈLES IA — licences'
  $modelHeading.SetBounds(464,224,410,28)
- $models.SetBounds(464,260,410,40)
- $sdxl.SetBounds(464,310,200,38)
+ $sdxl.Text='SDXL 1.0 OFFICIEL — installer et activer'
+ $sdxl.SetBounds(464,260,410,40)
+ $models.Text='Autres modèles photo'
+ $models.SetBounds(464,310,200,38)
  $sd15.SetBounds(674,310,200,38)
  $refiner.SetBounds(464,358,410,38)
  $auto.SetBounds(26,358,410,42)
@@ -123,7 +125,7 @@ if(-not $Portable){
  foreach($heading in @($title,$installHeading,$modelHeading,$creationHeading,$settingsHeading)){
   $heading.ForeColor=[Drawing.ColorTranslator]::FromHtml('#40E4FF')
  }
- foreach($primary in @($launch,$install,$models)){
+ foreach($primary in @($launch,$install,$sdxl)){
   $primary.BackColor=[Drawing.ColorTranslator]::FromHtml('#123E52')
   $primary.FlatAppearance.BorderColor=[Drawing.ColorTranslator]::FromHtml('#40E4FF')
   $primary.Font=New-Object Drawing.Font('Segoe UI',10,[Drawing.FontStyle]::Bold)
@@ -169,7 +171,8 @@ function AcceptModel($action,$url){
   if(-not (RequireForge)){return}
   if([Windows.Forms.MessageBox]::Show("Ouvrir la fiche du modèle et sa licence ?`n$url",'Licence','YesNo','Question') -ne 'Yes'){return}
   Start-Process $url
-  if([Windows.Forms.MessageBox]::Show('Après lecture, acceptez-vous les conditions de la licence de ce modèle ?','Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
+  $question=if($action -eq 'SDXL'){'Acceptez-vous la licence CreativeML Open RAIL++-M ? Le modèle SDXL Base officiel sera installé (6,94 Go) ou vérifié s’il existe déjà, puis sélectionné au prochain lancement. Fermez Forge avant de continuer.'}else{'Après lecture, acceptez-vous les conditions de la licence de ce modèle ?'}
+  if([Windows.Forms.MessageBox]::Show($question,'Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
  }catch{ErrorBox $_}
 }
 function PhotoModels {

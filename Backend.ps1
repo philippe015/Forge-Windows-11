@@ -202,7 +202,13 @@ try {
    AddModel 'stabilityai/sd-vae-ft-mse-original' 'vae-ft-mse-840000-ema-pruned.safetensors' '735e4c3a447a3255760d7f86845f09f937809baa529c17370d83e4c3758f3c75' 1GB 'Realistic_Vision_V6.0_NV_B1_fp16.vae.safetensors'
    AddModel 'SG161222/Realistic_Vision_V6.0_B1_noVAE' 'Realistic_Vision_V6.0_NV_B1_fp16.safetensors' 'c48bfd159cd7a6507b128685e963c398fa72399cefafaf603781df50ce836cc7' 3GB
   }
-  SDXL {AddModel 'stabilityai/stable-diffusion-xl-base-1.0' 'sd_xl_base_1.0.safetensors' '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' 9GB}
+  SDXL {
+   AssertStopped
+   AddModel 'stabilityai/stable-diffusion-xl-base-1.0' 'sd_xl_base_1.0.safetensors' '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' 9GB
+   # Only activate after a successful verified download (or verified existing file).
+   AssertStopped
+   & (Join-Path $PSScriptRoot 'ForgeSettings.ps1') -Webui (Join-Path $root 'webui') -Action 'sdxl-base'
+  }
   Refiner {AddModel 'stabilityai/stable-diffusion-xl-refiner-1.0' 'sd_xl_refiner_1.0.safetensors' '7440042bbdc8a24813002c09b6b69b64dc90fded4472613437b7f55f9b7d9c5f' 8GB}
   SD15 {AddModel 'stable-diffusion-v1-5/stable-diffusion-v1-5' 'v1-5-pruned-emaonly.safetensors' '6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa' 6GB}
  }

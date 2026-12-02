@@ -1,8 +1,11 @@
-# Forge Windows 11 — v0.10.0 FR Cyberpunk
+# Forge Windows 11 — v0.10.1 FR Cyberpunk
 
 [**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger Setup.exe v0.10.0**](https://github.com/philippe015/Forge-Windows-11/releases/download/v0.10.0/Forge-Windows-11-Setup.exe)
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## v0.10.1 — SDXL Base officiel (Stability AI)
+Le modèle de référence est [Stable Diffusion XL Base 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0). Cliquez sur **SDXL 1.0 OFFICIEL — installer et activer**, lisez et acceptez sa licence CreativeML Open RAIL++-M. Fermez Forge avant l'opération. Le gestionnaire télécharge le checkpoint safetensors officiel (6,94 Go), contrôle son SHA-256 publié sur la [fiche du fichier](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors), ou vérifie le fichier déjà présent sans le retélécharger. Puis il sélectionne ce modèle dans config.json pour le prochain lancement, avec sauvegarde config.json.before-forge-sdxl. Aucun autre réglage n'est modifié. Les autres modèles restent disponibles. Le Refiner est facultatif. Forge utilise son propre moteur local : inutile d'installer un second pipeline Diffusers. Les presets restent compatibles avec SDXL Base. Tests CI : configuration et sauvegarde ; téléchargement réel et génération GPU à vérifier.
 
 ## Édition classique Cyberpunk v0.10.0 — by Philou Cyberpunk
 Le gestionnaire classique dispose d'un tableau de bord sombre en quatre zones (moteur, modèles, création, interface), accents cyan et magenta, iconographie originale et signature. L'installateur Windows utilise le mode sombre Inno Setup (6.6 minimum) et des visuels de marque générés lors du build. La signature est une attribution graphique, pas une signature numérique de l'exécutable.

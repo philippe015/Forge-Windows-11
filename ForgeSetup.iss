@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=ForgeWindows11Community
 AppName=Forge Windows 11 Cyberpunk
-AppVersion=0.10.0
+AppVersion=0.10.1
 AppPublisher=Philou Cyberpunk (édition communautaire)
 DefaultDirName={localappdata}\Forge-Windows-11
 DefaultGroupName=Forge Windows 11

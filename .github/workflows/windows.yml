@@ -92,10 +92,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.10.0
+          tag=v0.10.1
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Classic Windows edition: Cyberpunk dashboard, optional Forge web theme, branded dark installer by Philou Cyberpunk. Portable remains at v0.9.0. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Classic Windows Cyberpunk edition: official Stability AI SDXL Base 1.0 verified checkpoint installation and selection. Portable remains at v0.9.0. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi

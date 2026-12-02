@@ -1,6 +1,6 @@
 ﻿param(
  [Parameter(Mandatory=$true)][string]$Webui,
- [ValidateSet('fr','en','photo','photo-default')][string]$Action='fr',
+ [ValidateSet('fr','en','photo','photo-default','sdxl-base')][string]$Action='fr',
  [int]$VramMiB=8192,
  [switch]$SelfTest
 )
@@ -37,6 +37,18 @@ function Write-Map([string]$File,$Map,[string]$BackupSuffix){
 }
 function Apply-Settings([string]$Root,[string]$Mode,[int]$Memory){
  if(-not (Test-Path -LiteralPath (Join-Path $Root 'launch.py'))){throw 'Forge incomplet : launch.py absent.'}
+ if($Mode -eq 'sdxl-base'){
+  $checkpoint='sd_xl_base_1.0.safetensors'
+  $file=Join-Path $Root ('models\Stable-diffusion\'+$checkpoint)
+  if(-not (Test-Path -LiteralPath $file -PathType Leaf)){throw 'Checkpoint officiel SDXL absent. Téléchargez-le avant activation.'}
+  $config=Join-Path $Root 'config.json'
+  $map=Read-Map $config
+  if($map.ContainsKey('sd_model_checkpoint') -and $map['sd_model_checkpoint'] -eq $checkpoint){Write-Host 'SDXL Base déjà sélectionné.';return}
+  $map['sd_model_checkpoint']=$checkpoint
+  Write-Map $config $map '.before-forge-sdxl'
+  Write-Host 'SDXL Base 1.0 sélectionné pour le prochain démarrage. Les autres paramètres sont conservés.'
+  return
+ }
  if($Mode -in @('fr','en')){
   $config=Join-Path $Root 'config.json'
   $map=Read-Map $config
@@ -102,6 +114,21 @@ if($SelfTest){
   $m=Read-Map $ui
   if($m['txt2img/Width/value'] -ne 1024){throw 'Explicit profile failed'}
   if(-not (Test-Path -LiteralPath ($ui+'.before-forge-photo'))){throw 'Backup missing'}
+  $missing=$false
+  try{Apply-Settings $test 'sdxl-base' 8192}catch{$missing=$true}
+  if(-not $missing){throw 'Missing SDXL checkpoint accepted'}
+  $models=Join-Path $test 'models\Stable-diffusion'
+  New-Item -ItemType Directory -Path $models -Force | Out-Null
+  New-Item -ItemType File -Path (Join-Path $models 'sd_xl_base_1.0.safetensors') | Out-Null
+  $m=Read-Map $config
+  $m['sd_model_checkpoint']='existing-model.safetensors'
+  Write-Map $config $m '.test'
+  Apply-Settings $test 'sdxl-base' 8192
+  $m=Read-Map $config
+  if($m['sd_model_checkpoint'] -ne 'sd_xl_base_1.0.safetensors' -or $m['personal'][1] -ne 42 -or $m['localization'] -ne 'None'){throw 'SDXL selection preservation failed'}
+  if(-not (Test-Path -LiteralPath ($config+'.before-forge-sdxl'))){throw 'SDXL selection backup missing'}
+  $previous=Read-Map ($config+'.before-forge-sdxl')
+  if($previous['sd_model_checkpoint'] -ne 'existing-model.safetensors'){throw 'Previous model backup incorrect'}
   [IO.File]::WriteAllText($config,'{bad json',$utf8)
   $failed=$false
   try{Apply-Settings $test 'fr' 8192}catch{$failed=$true}
