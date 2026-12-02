@@ -171,7 +171,7 @@ function AcceptModel($action,$url){
   if(-not (RequireForge)){return}
   if([Windows.Forms.MessageBox]::Show("Ouvrir la fiche du modèle et sa licence ?`n$url",'Licence','YesNo','Question') -ne 'Yes'){return}
   Start-Process $url
-  $question=if($action -eq 'SDXL'){'Acceptez-vous la licence CreativeML Open RAIL++-M ? Le modèle SDXL Base officiel sera installé (6,94 Go) ou vérifié s’il existe déjà, puis sélectionné au prochain lancement. Fermez Forge avant de continuer.'}else{'Après lecture, acceptez-vous les conditions de la licence de ce modèle ?'}
+  $question=if($action -eq 'SDXL'){'Acceptez-vous la licence CreativeML Open RAIL++-M ? Le modèle SDXL Base officiel sera installé (6,94 Go) ou vérifié si le fichier existe déjà, puis sélectionné au prochain lancement. Fermez Forge avant de continuer.'}else{'Après lecture, acceptez-vous les conditions de la licence de ce modèle ?'}
   if([Windows.Forms.MessageBox]::Show($question,'Licence','YesNo','Question') -eq 'Yes'){StartTask $action}
  }catch{ErrorBox $_}
 }

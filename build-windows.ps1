@@ -3,7 +3,10 @@ Set-Location $PSScriptRoot
 foreach($file in @('Backend.ps1','Manager.ps1','ForgeSettings.ps1','build-windows.ps1','PortableSupport.ps1','Launch-Portable.ps1','build-portable.ps1','build-branding.ps1')){
  $tokens=$null;$errors=$null
  [void][System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot $file),[ref]$tokens,[ref]$errors)
- if($errors.Count){throw ($errors | Out-String)}
+ if($errors.Count){
+  $details=($errors | ForEach-Object {"$($file):$($_.Extent.StartLineNumber):$($_.Extent.StartColumnNumber) [$($_.ErrorId)] $($_.Message)"}) -join [Environment]::NewLine
+  throw $details
+ }
 }
 $paths=@("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe","$env:ProgramFiles\Inno Setup 6\ISCC.exe")
 $iscc=$paths | Where-Object {Test-Path $_} | Select-Object -First 1
