@@ -1,8 +1,18 @@
 # Forge Windows 11 — v0.14.0 FR Cyberpunk
 
-[**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger les versions Windows classiques**](https://github.com/philippe015/Forge-Windows-11/releases)
+**Édition classique Windows 11 non portable — by Philou Cyberpunk**
 
-[**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+| Accès rapide | Lien |
+|---|---|
+| **Télécharger v0.14.0 FR** | [Forge-Windows-11-Setup.exe](https://github.com/philippe015/Forge-Windows-11/releases/download/v0.14.0/Forge-Windows-11-Setup.exe) |
+| **Manuel utilisateur complet (17 chapitres)** | [Notice v0.14.0 FR — Cyberpunk Intelligence+](docs/NOTICE-UTILISATEUR-v0.14.0-FR.md) |
+| Vérifier le fichier | [SHA256SUMS.txt](https://github.com/philippe015/Forge-Windows-11/releases/download/v0.14.0/SHA256SUMS.txt) |
+| État de compilation | [CI Windows réussie](https://github.com/philippe015/Forge-Windows-11/actions/runs/47126513040) |
+| Versions et assistance | [Releases](https://github.com/philippe015/Forge-Windows-11/releases) · [Issues](https://github.com/philippe015/Forge-Windows-11/issues) |
+
+> **Démarrage rapide :** installer le Setup, sélectionner le dossier parent de Forge, installer le moteur, installer et activer SDXL Base 1.0 après lecture de sa licence, puis lancer Forge. Les fonctions avancées sont expliquées dans le manuel. Préversion : génération GPU et intégration réelle des nouveaux onglets à valider.
+
+[Ancienne notice v0.10.0 (archive)](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md)
 
 ## v0.14.0 — Cyberpunk Intelligence+
 - Nouvel onglet **Intelligence+** : cockpit local (checkpoint actif, GPU, VRAM libre, PyTorch/CUDA), assistant de composition à règles photographiques (sujet, cadrage, ambiance, éclairage, scène, qualité, format, graine), et transfert natif des réglages vers Texte vers image. Pas de LLM ni de service cloud ajouté. La traduction locale facultative reste dans Assistant FR.
@@ -96,7 +106,7 @@ Le gestionnaire active la traduction native lors de l'installation. Pour une ins
 Installateur communautaire indépendant pour [Stable Diffusion WebUI Forge](https://github.com/lllyasviel/stable-diffusion-webui-forge) de lllyasviel (AGPL-3.0). Le moteur et les modèles sont téléchargés depuis leurs sources officielles, sans redistribution.
 
 ## Installation FR
-Windows 11 x64, NVIDIA, pilote récent, 16 Go de RAM et 50 Go libres conseillés. Télécharger les sources, extraire le ZIP puis lancer Installer.cmd. Choisir le dossier parent de Forge. Installer Forge, télécharger SDXL ou SD 1.5 après lecture de la licence, puis lancer Forge. Interface locale : http://127.0.0.1:7860. Internet requis pour l'installation, les modèles et les mises à jour. Une fois les dépendances présentes, la génération peut fonctionner hors ligne.
+Windows 11 x64, NVIDIA, pilote récent, 16 Go de RAM et 50 Go libres conseillés. Télécharger et exécuter le Setup.exe de la v0.14.0 (lien en haut de page). Consulter la notice complète. L'installation depuis les sources avec Installer.cmd est une méthode alternative. Choisir le dossier parent de Forge. Installer Forge, télécharger SDXL ou SD 1.5 après lecture de la licence, puis lancer Forge. Interface locale : http://127.0.0.1:7860. Internet requis pour l'installation, les modèles et les mises à jour. Une fois les dépendances présentes, la génération peut fonctionner hors ligne.
 
 Le gestionnaire permet de réutiliser une installation existante, d'afficher le GPU, de lancer une mise à jour facultative et de sauvegarder un dossier incomplet avant réparation. Les modèles sont contrôlés par SHA256 ; les fichiers existants différents ne sont pas écrasés. L'archive officielle Forge n'a pas de SHA256 épinglé. Fermer Forge avant maintenance. Les données sont conservées lors de la désinstallation du gestionnaire.
 
@@ -108,7 +118,7 @@ Forge gère sa mémoire automatiquement. Conseils non benchmarkés.
 
 ## Compilation
 Installer Inno Setup 6 puis exécuter dans PowerShell : `powershell -NoProfile -ExecutionPolicy Bypass -File .\build-windows.ps1`.
-Résultat attendu : dist/Forge-Windows-11-Setup.exe (non signé). La v0.4.1 FR nécessite encore une validation Windows et GPU réelle. La v0.1.0 a été testée avec succès par le propriétaire du dépôt.
+Résultat attendu : dist/Forge-Windows-11-Setup.exe (non signé). La compilation de la v0.14.0 FR est validée ; les générations GPU et les interfaces réelles restent à tester. La v0.1.0 a été testée avec succès par le propriétaire du dépôt.
 
 ## EN — Quick start
 Extract the source ZIP, run Installer.cmd, choose the parent data folder, install Forge, download a model after reviewing its license, then launch Forge. Internet is needed for installation and updates. Existing models and images are retained. The optional Inno Setup build creates an unsigned installer. GPU generation has not yet been validated for this preview.
