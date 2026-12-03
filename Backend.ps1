@@ -62,7 +62,9 @@ function InstallPresets {
   @('benchmark_core.py','benchmark_core.py'),
   @('forge_performance.py','scripts\forge_performance.py'),
   @('photo_intelligence_core.py','photo_intelligence_core.py'),
-  @('forge_photo_intelligence.py','scripts\forge_photo_intelligence.py')
+  @('forge_photo_intelligence.py','scripts\forge_photo_intelligence.py'),
+  @('creative_studio_core.py','creative_studio_core.py'),
+  @('forge_creative_studio.py','scripts\forge_creative_studio.py')
  )
  $changed=$false
  foreach($pair in $pairs){

@@ -1,8 +1,14 @@
-# Forge Windows 11 — v0.12.0 FR Cyberpunk
+# Forge Windows 11 — v0.13.0 FR Cyberpunk
 
 [**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger les versions Windows classiques**](https://github.com/philippe015/Forge-Windows-11/releases)
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## v0.13.0 — Creative Studio PRO
+- Nouvel onglet **Creative Studio PRO** : bibliothèque locale LoRA et ControlNet, import de safetensors de confiance (contrôle structurel, sans écrasement), inventaire et préparation du tag LoRA à copier dans le prompt. Actualisez les menus natifs après import. Aucun téléchargement automatique de modèles tiers ; vérifier licence, provenance et compatibilité.
+- Assistant ControlNet natif : contours Canny, profondeur, pose et lignes, propositions de poids et intervalle, candidats locaux par nom. Il ne configure pas automatiquement les unités ; suivez le guide dans ControlNet Integrated. Choisir le modèle adapté à SDXL ou SD 1.5. Aucun second moteur ControlNet.
+- Agrandissement IA par tuiles (128, 256, 384, 512 px), marge de contexte et recadrage, choix du modèle natif, suivi de progression, 4K/8K en conservant les proportions. Assemblage RGB plafonné à 40 MP ; une réduction initiale ou un ajustement Lanczos final peuvent être nécessaires. Les raccords et la consommation GPU dépendent du modèle. 8K n'est pas une génération native garantie.
+- Installer le gestionnaire classique puis relancer Forge après avoir fermé son ancienne instance. Tests CI : inventaire, import sans écrasement, structure safetensors, géométrie des tuiles, syntaxe et installateur. Le fonctionnement dans Forge et les performances GPU doivent être testés sur Windows.
 
 ## v0.12.0 — Photo Intelligence
 - Profils photo par modèle reconnu automatiquement : SDXL Base 1.0 officiel, RealVisXL, Juggernaut XL et Realistic Vision. CFG et étapes spécifiques, avec conservation du budget de pixels, du sujet, des presets personnels et de la sélection du checkpoint. Ce sont des réglages proposés, pas des performances ou une qualité certifiées.
