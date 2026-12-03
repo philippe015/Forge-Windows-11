@@ -63,7 +63,7 @@ class Script(scripts.Script):
     def ui(self,is_img2img):
         if is_img2img:return []
         with gr.Accordion("Presets photo réaliste",open=True):
-            gr.Markdown("Choisissez un preset et appliquez-le. Votre description reste en place. Pour SDXL, privilégiez RealVisXL ou Juggernaut XL ; pour SD 1.5, Realistic Vision. Le modèle actif ne change pas.")
+            gr.Markdown("Choisissez un preset et appliquez-le. Votre description reste en place. SDXL Base officiel, RealVisXL, Juggernaut XL et Realistic Vision disposent de profils distincts en mode Automatique. Le modèle actif ne change pas.")
             preset=gr.Dropdown(list(core.PRESETS),value="Général",label="Preset photo")
             family=gr.Dropdown(["Automatique","SDXL","SDXL - VRAM limitée","SD 1.5"],value="Automatique",label="Famille du modèle actif")
             with gr.Row():

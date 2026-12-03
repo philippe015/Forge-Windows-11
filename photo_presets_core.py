@@ -4,6 +4,10 @@ import math
 import os
 import tempfile
 from pathlib import Path
+import importlib.util
+_spec=importlib.util.spec_from_file_location('philou_photo_profiles',Path(__file__).resolve().parent/'photo_intelligence_core.py')
+_profiles=importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_profiles)
 
 BASE = "RAW photograph, realistic textures, natural colors, accurate exposure"
 NEGATIVE = "cartoon, illustration, painting, anime, CGI, 3d render, plastic texture, oversaturated, blurry, watermark"
@@ -101,6 +105,10 @@ def settings(name,family,prompt="",negative="",hires=False,quality="Équilibré"
     if detected=="Realistic Vision":sampler="DPM++ 2M"
     if quality=="Rapide":steps=max(20,steps-8)
     elif quality=="Détails":steps=min(42,steps+6)
+    # Model-specific baseline; preserve existing scene and resolution logic.
+    profile_name="SDXL Base 1.0" if detected=="SDXL Base 1.0" else detected
+    if profile_name in _profiles.PROFILES and ((profile_name=="Realistic Vision")== (family=="SD 1.5")):
+        steps,cfg,sampler,_=_profiles.profile(profile_name,quality,"Portrait" in name or name=="Studio professionnel")
     p,n=suffixes(name)
     old=[fn(x) for x in PRESETS for fn in (suffixes,legacy_suffixes)]
     # Stronger restraint for portraits, weaker denoise for faces/textures.
@@ -122,7 +130,7 @@ def detect_family(checkpoint, vram_mib):
         return "SD 1.5","Realistic Vision" if "vision" in name else "SD 1.5"
     if any(x in name for x in ("realvisxl","juggernaut","sdxl","sd xl","sd-xl")):
         family="SDXL - VRAM limitée" if vram_mib is None or vram_mib<10000 else "SDXL"
-        model="Juggernaut XL" if "juggernaut" in name else "RealVisXL" if "realvisxl" in name else "SDXL"
+        model="Juggernaut XL" if "juggernaut" in name else "RealVisXL" if "realvisxl" in name else "SDXL Base 1.0" if _profiles.model_profile(checkpoint)=="SDXL Base 1.0" else "SDXL"
         return family,model
     raise ValueError("Modèle non reconnu : choisissez manuellement SDXL ou SD 1.5.")
 
@@ -190,6 +198,8 @@ def self_test():
     assert upgraded["prompt"].count(BASE)==1 and "85mm lens" not in upgraded["prompt"]
     assert settings("Portrait","SDXL","my scene","my negative",enrich=False)["prompt"]=="my scene"
     assert settings("Portrait","SDXL",detected="Juggernaut XL")["sampler"]=="DPM++ 2M"
+    assert detect_family("sd_xl_base_1.0.safetensors",8192)==("SDXL - VRAM limitée","SDXL Base 1.0")
+    assert settings("Portrait","SDXL",detected="SDXL Base 1.0")["cfg"]==5.2
     assert detect_family("RealVisXL_V5.0_fp16.safetensors",8192)==("SDXL - VRAM limitée","RealVisXL")
     assert detect_family("Juggernaut-XL_v9",12288)==("SDXL","Juggernaut XL")
     assert detect_family("Realistic_Vision_V6.0_NV_B1_fp16",8192)[0]=="SD 1.5"

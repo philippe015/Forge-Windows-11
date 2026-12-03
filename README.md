@@ -1,8 +1,14 @@
-# Forge Windows 11 — v0.11.0 FR Cyberpunk
+# Forge Windows 11 — v0.12.0 FR Cyberpunk
 
 [**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger les versions Windows classiques**](https://github.com/philippe015/Forge-Windows-11/releases)
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## v0.12.0 — Photo Intelligence
+- Profils photo par modèle reconnu automatiquement : SDXL Base 1.0 officiel, RealVisXL, Juggernaut XL et Realistic Vision. CFG et étapes spécifiques, avec conservation du budget de pixels, du sujet, des presets personnels et de la sélection du checkpoint. Ce sont des réglages proposés, pas des performances ou une qualité certifiées.
+- Nouvel onglet **Photo Intelligence** : importer une photo (12 MP max), choisir Visage/Main, prévisualiser une zone détectée ou définir un rectangle en pourcentages, puis lancer la retouche locale Inpaint avec le checkpoint actif. Une seule zone par passage. Masque validé, pixels hors masque conservés par composition, original non écrasé. Réglage de débruitage 0,15–0,60 (défaut 0,35).
+- Visages : détection frontale OpenCV si la cascade est présente. Mains : MediaPipe seulement si son API historique est déjà disponible dans Forge ; aucune dépendance nouvelle installée automatiquement. Sélection manuelle toujours disponible. La détection et la correction peuvent échouer ; vérifier le résultat, notamment identité et doigts.
+- Fermer Forge, installer la version classique, puis lancer Forge via le gestionnaire pour mettre à jour l'extension. La v0.11.0 corrigée est disponible ; les tests CI de la v0.12.0 vérifient la géométrie, les profils, la syntaxe et l'installateur, pas la génération réelle ni les détecteurs sur GPU.
 
 ## v0.11.0 — Performance & Stability
 - Gestionnaire : **Diagnostic GPU / RAM / VRAM** (NVIDIA, pilote, charge, température, mémoire globale, RAM, disque libre), actualisation périodique et copie du rapport. Les valeurs indisponibles ne sont pas inventées.

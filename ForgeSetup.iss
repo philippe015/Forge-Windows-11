@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=ForgeWindows11Community
 AppName=Forge Windows 11 Cyberpunk
-AppVersion=0.11.0
+AppVersion=0.12.0
 AppPublisher=Philou Cyberpunk (édition communautaire)
 DefaultDirName={localappdata}\Forge-Windows-11
 DefaultGroupName=Forge Windows 11
@@ -42,6 +42,8 @@ Source: "DownloadSupport.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "Diagnostic.ps1"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "benchmark_core.py"; DestDir: "{app}\manager"; Flags: ignoreversion
 Source: "forge_performance.py"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "photo_intelligence_core.py"; DestDir: "{app}\manager"; Flags: ignoreversion
+Source: "forge_photo_intelligence.py"; DestDir: "{app}\manager"; Flags: ignoreversion
 [Icons]
 Name: "{group}\Forge IA locale"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"
 Name: "{userdesktop}\Forge IA locale - Gestionnaire"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy Bypass -File ""{app}\manager\Manager.ps1"" -Destination ""{app}"""; WorkingDir: "{app}"; Tasks: desktopicon
