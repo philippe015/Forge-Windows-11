@@ -146,6 +146,7 @@ function InstallForge {
 }
 function AddModel([string]$Repo,[string]$Name,[string]$Hash,[long]$Bytes,[string]$LocalName=$Name){
  if(-not (ValidForge)){throw "Forge absent ou incomplet dans $root. Installez le moteur ou sélectionnez son dossier parent avant de télécharger un modèle."}
+ if($Hash -notmatch '^[a-fA-F0-9]{64}$'){throw 'Empreinte SHA-256 de référence invalide.'}
  $dir=Join-Path $root 'webui\models\Stable-diffusion'
  New-Item -ItemType Directory -Path $dir -Force | Out-Null
  $model=Join-Path $dir $LocalName
@@ -154,74 +155,6 @@ function AddModel([string]$Repo,[string]$Name,[string]$Hash,[long]$Bytes,[string
   throw 'Un fichier du même nom existe avec une empreinte différente. Aucun écrasement.'
  }
  $pending="$model.download"
- if($Hash -notmatch '^[a-fA-F0-9]{64}
- Move-Item -LiteralPath $pending -Destination $model
-}
-$rc=0
-try {
- $lock=[IO.File]::Open((Join-Path $Destination 'maintenance.lock'),'OpenOrCreate','ReadWrite','None')
- Start-Transcript -Path $log -Append | Out-Null
- switch($Action){
-  Install {
-   $fresh=-not (ValidForge)
-   InstallForge
-   $lang='fr'
-   if(Test-Path -LiteralPath $languageFile){$saved=[IO.File]::ReadAllText($languageFile).Trim();if($saved -in @('fr','en')){$lang=$saved}}
-   if($fresh -or (Test-Path -LiteralPath $languageFile)){
-    try{SetForgeLanguage $lang}catch{Write-Warning "Forge installé, mais langue non appliquée : $_"}
-   }
-   if($fresh){try{SetPhoto 'photo-default'}catch{Write-Warning "Forge installé, mais profil photo non appliqué : $_"}}
-   try{InstallPresets}catch{Write-Warning "Forge installé, mais presets non appliqués : $_"}
-   try{SetCyberpunkTheme}catch{Write-Warning "Forge installé, mais thème non appliqué : $_"}
-  }
-  Photo {SetPhoto 'photo'}
-  Presets {InstallPresets}
-  Launch {InstallPresets;SetCyberpunkTheme}
-  ThemeOn {SetCyberpunkTheme 'On'}
-  ThemeOff {SetCyberpunkTheme 'Off'}
-
-  Assistant {InstallAssistant}
-  French {SetForgeLanguage 'fr'}
-  English {SetForgeLanguage 'en'}
-  Update {if(-not (ValidForge)){throw 'Forge absent ou incomplet.'};UpdateForge;InstallPresets;SetCyberpunkTheme}
-  Repair {
-   AssertStopped
-   if(ValidForge){UpdateForge}
-   else {
-    $backup=$null
-    if(Test-Path -LiteralPath $root){$backup=Join-Path $Destination ('Forge-backup-'+[guid]::NewGuid().ToString('N'));Move-Item -LiteralPath $root -Destination $backup;Write-Host "Ancien dossier conservé : $backup"}
-    try {InstallForge} catch {Write-Host 'Réinstallation échouée ; sauvegarde intacte.';throw}
-    if($backup){Write-Host 'Restaurez manuellement models, outputs et paramètres depuis la sauvegarde si nécessaire.'}
-   }
-  }
-  RealVisXL {AddModel 'SG161222/RealVisXL_V5.0' 'RealVisXL_V5.0_fp16.safetensors' '6a35a7855770ae9820a3c931d4964c3817b6d9e3c6f9c4dabb5b3a94e5643b80' 8GB}
-  JuggernautXL {AddModel 'RunDiffusion/Juggernaut-XL-v9' 'Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors' 'c9e3e68f89b8e38689e1097d4be4573cf308de4e3fd044c64ca697bdb4aa8bca' 8GB}
-  RealisticVision {
-   AddModel 'stabilityai/sd-vae-ft-mse-original' 'vae-ft-mse-840000-ema-pruned.safetensors' '735e4c3a447a3255760d7f86845f09f937809baa529c17370d83e4c3758f3c75' 1GB 'Realistic_Vision_V6.0_NV_B1_fp16.vae.safetensors'
-   AddModel 'SG161222/Realistic_Vision_V6.0_B1_noVAE' 'Realistic_Vision_V6.0_NV_B1_fp16.safetensors' 'c48bfd159cd7a6507b128685e963c398fa72399cefafaf603781df50ce836cc7' 3GB
-  }
-  SDXL {
-   AssertStopped
-   AddModel 'stabilityai/stable-diffusion-xl-base-1.0' 'sd_xl_base_1.0.safetensors' '31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b' 9GB
-   # Only activate after a successful verified download (or verified existing file).
-   AssertStopped
-   & (Join-Path $PSScriptRoot 'ForgeSettings.ps1') -Webui (Join-Path $root 'webui') -Action 'sdxl-base'
-  }
-  Refiner {AddModel 'stabilityai/stable-diffusion-xl-refiner-1.0' 'sd_xl_refiner_1.0.safetensors' '7440042bbdc8a24813002c09b6b69b64dc90fded4472613437b7f55f9b7d9c5f' 8GB}
-  SD15 {AddModel 'stable-diffusion-v1-5/stable-diffusion-v1-5' 'v1-5-pruned-emaonly.safetensors' '6ce0161689b3853acaa03779ec93eafe75a02f4ced659bee03f50797806fa2fa' 6GB}
- }
- Write-Host 'Opération terminée.' -ForegroundColor Green
-} catch {
- $detail=$_.Exception.Message
- Write-Host "ERREUR : $detail" -ForegroundColor Red
- if($ErrorFile){try{[IO.File]::WriteAllText($ErrorFile,$detail,[Text.Encoding]::UTF8)}catch{}}
- $rc=1
-} finally {
- try {Stop-Transcript | Out-Null} catch {}
- if($lock){$lock.Dispose()}
-}
-exit $rc
-){throw 'Empreinte SHA-256 de référence invalide.'}
  if(-not (Test-Path -LiteralPath $pending)){
   FreeSpace (Get-RemainingBytes $Bytes (Get-PartialLength "$pending.part"))
   Invoke-ForgeDownload "https://huggingface.co/$Repo/resolve/main/$Name" $pending -Resume
@@ -229,6 +162,7 @@ exit $rc
  Assert-ForgeHash $pending $Hash
  Move-Item -LiteralPath $pending -Destination $model
 }
+
 $rc=0
 try {
  $lock=[IO.File]::Open((Join-Path $Destination 'maintenance.lock'),'OpenOrCreate','ReadWrite','None')

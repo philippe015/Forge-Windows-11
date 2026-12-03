@@ -15,6 +15,19 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+      - name: Validate PowerShell syntax before tests
+        shell: powershell
+        run: |
+          foreach ($script in (Get-ChildItem -LiteralPath . -Filter '*.ps1' -File)) {
+            $tokens=$null; $errors=$null
+            $ast=[System.Management.Automation.Language.Parser]::ParseFile($script.FullName,[ref]$tokens,[ref]$errors)
+            if ($errors.Count) {
+              $details=($errors | ForEach-Object {"$($script.Name):$($_.Extent.StartLineNumber):$($_.Extent.StartColumnNumber) $($_.Message)"}) -join [Environment]::NewLine
+              throw $details
+            }
+          }
+          $backend=Get-Content -LiteralPath .\Backend.ps1 -Raw
+          if ([regex]::Matches($backend,'(?m)^exit \$rc\s*$').Count -ne 1) { throw 'Duplicate backend exit block' }
       - name: Locate Inno Setup (install only if absent)
         shell: powershell
         run: |
