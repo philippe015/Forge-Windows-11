@@ -29,7 +29,7 @@ if($Portable){
 }
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.13.0 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
+$form.Text='Forge Windows 11 • v0.14.0 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
 if($Portable){$form.Text='Forge Windows 11 • v0.9.0 FR NOMADE'}else{$env:FORGE_PHILOU_CLASSIC='1'}
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
@@ -66,11 +66,11 @@ $footer=Label 'Installation communautaire • Forge officiel par lllyasviel • 
 $themeOn=$null;$themeOff=$null
 if(-not $Portable){
  $form.ClientSize=New-Object Drawing.Size(900,730)
- $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.13.0'
+ $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.14.0'
  $form.BackColor=[Drawing.ColorTranslator]::FromHtml('#090E19')
  $form.ForeColor=[Drawing.ColorTranslator]::FromHtml('#E5EDF8')
  $form.Font=New-Object Drawing.Font('Segoe UI',10)
- $title.Text='FORGE // CYBERPUNK'
+ $title.Text='FORGE // INTELLIGENCE+'
  $title.SetBounds(24,16,630,42)
  $title.Font=New-Object Drawing.Font('Segoe UI',24,[Drawing.FontStyle]::Bold)
  $brand=Label 'by Philou Cyberpunk' 654 24 222 32
@@ -110,6 +110,7 @@ if(-not $Portable){
  $versions.SetBounds(464,592,410,38)
  $footer.Text='PHILOU CYBERPUNK / ÉDITION COMMUNAUTAIRE  •  moteur Forge officiel : lllyasviel'
  $diagnostic=Button 'Diagnostic GPU / RAM / VRAM' 26 646 410 {OpenDiagnostic}
+ $manual=Button 'Notice et nouveautés GitHub' 464 646 410 {Start-Process 'https://github.com/philippe015/Forge-Windows-11#readme'}
  $footer.SetBounds(26,696,850,24)
  foreach($control in $form.Controls){
   if($control -is [Windows.Forms.Button]){

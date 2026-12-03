@@ -64,7 +64,9 @@ function InstallPresets {
   @('photo_intelligence_core.py','photo_intelligence_core.py'),
   @('forge_photo_intelligence.py','scripts\forge_photo_intelligence.py'),
   @('creative_studio_core.py','creative_studio_core.py'),
-  @('forge_creative_studio.py','scripts\forge_creative_studio.py')
+  @('forge_creative_studio.py','scripts\forge_creative_studio.py'),
+  @('intelligence_core.py','intelligence_core.py'),
+  @('forge_intelligence.py','scripts\forge_intelligence.py')
  )
  $changed=$false
  foreach($pair in $pairs){

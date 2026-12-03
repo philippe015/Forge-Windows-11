@@ -1,8 +1,14 @@
-# Forge Windows 11 — v0.13.0 FR Cyberpunk
+# Forge Windows 11 — v0.14.0 FR Cyberpunk
 
 [**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger les versions Windows classiques**](https://github.com/philippe015/Forge-Windows-11/releases)
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## v0.14.0 — Cyberpunk Intelligence+
+- Nouvel onglet **Intelligence+** : cockpit local (checkpoint actif, GPU, VRAM libre, PyTorch/CUDA), assistant de composition à règles photographiques (sujet, cadrage, ambiance, éclairage, scène, qualité, format, graine), et transfert natif des réglages vers Texte vers image. Pas de LLM ni de service cloud ajouté. La traduction locale facultative reste dans Assistant FR.
+- Galerie en lecture seule : miniatures des fichiers déjà générés dans les dossiers de sortie configurés de Forge, filtre par nom, 20/50/100 résultats et reprise des paramètres intégrés aux images. Pas de journal supplémentaire, de suppression ni de modification des originaux. Parcours limité à 20 000 fichiers, 100 Mio/fichier et 40 MP/image, liens/jonctions ignorés. Les images sans métadonnées ne permettent pas de reprendre les réglages. L'interface Forge doit rester privée si les images sont privées.
+- Gestionnaire Windows : identité Intelligence+, accès direct à la notice et aux nouveautés GitHub ; les outils GPU, Studio Photo, LoRA et ControlNet existants sont conservés.
+- Fermer Forge, installer la version classique puis le relancer depuis le gestionnaire. CI : tests de composition, sérialisation, inventaire borné et confinement des chemins, syntaxe et installateur. Le comportement réel de l'interface et les générations CUDA restent à tester.
 
 ## v0.13.0 — Creative Studio PRO
 - Nouvel onglet **Creative Studio PRO** : bibliothèque locale LoRA et ControlNet, import de safetensors de confiance (contrôle structurel, sans écrasement), inventaire et préparation du tag LoRA à copier dans le prompt. Actualisez les menus natifs après import. Aucun téléchargement automatique de modèles tiers ; vérifier licence, provenance et compatibilité.

@@ -58,6 +58,13 @@ jobs:
       - name: Test native Windows settings and first-install photo profile
         shell: powershell
         run: .\ForgeSettings.ps1 -Webui . -SelfTest
+      - name: Test Cyberpunk Intelligence Plus
+        shell: powershell
+        run: |
+          python .\intelligence_core.py
+          if ($LASTEXITCODE -ne 0) { throw 'Intelligence Plus tests failed' }
+          python -m py_compile .\forge_intelligence.py
+          if ($LASTEXITCODE -ne 0) { throw 'Intelligence Plus syntax invalid' }
       - name: Test Creative Studio PRO
         shell: powershell
         run: |
@@ -117,7 +124,7 @@ jobs:
           if (!(Test-Path (Join-Path $target 'manager\Backend.ps1'))) { throw 'Backend missing' }
           $proc = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $target 'manager\Manager.ps1')+'"'),'-SelfTest' -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw 'Manager self-test failed' }
-          foreach ($file in @('cyberpunk.css','philou.ico','DownloadSupport.ps1','Diagnostic.ps1','benchmark_core.py','forge_performance.py','photo_intelligence_core.py','forge_photo_intelligence.py','creative_studio_core.py','forge_creative_studio.py')) { if (!(Test-Path (Join-Path (Join-Path $target "manager") $file))) { throw "Branding missing: $file" } }
+          foreach ($file in @('cyberpunk.css','philou.ico','DownloadSupport.ps1','Diagnostic.ps1','benchmark_core.py','forge_performance.py','photo_intelligence_core.py','forge_photo_intelligence.py','creative_studio_core.py','forge_creative_studio.py','intelligence_core.py','forge_intelligence.py')) { if (!(Test-Path (Join-Path (Join-Path $target "manager") $file))) { throw "Branding missing: $file" } }
           $hash = (Get-FileHash .\dist\Forge-Windows-11-Setup.exe).Hash.ToLowerInvariant()
           "$hash  Forge-Windows-11-Setup.exe" | Set-Content -Encoding ascii .\dist\SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
@@ -138,10 +145,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.13.0
+          tag=v0.14.0
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Classic Windows Cyberpunk edition: Creative Studio PRO local LoRA/ControlNet library, native ControlNet guide and tiled AI upscaling. Portable remains at v0.9.0. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Classic Windows Cyberpunk edition: Intelligence+ local cockpit, structured creation assistant and read-only generation gallery. Portable remains at v0.9.0. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi
