@@ -1,8 +1,15 @@
-# Forge Windows 11 — v0.10.1 FR Cyberpunk
+# Forge Windows 11 — v0.11.0 FR Cyberpunk
 
-[**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger Setup.exe v0.10.0**](https://github.com/philippe015/Forge-Windows-11/releases/download/v0.10.0/Forge-Windows-11-Setup.exe)
+[**Notice utilisateur FR — Cyberpunk v0.10.0 (installation classique)**](docs/NOTICE-UTILISATEUR-v0.10.0-FR.md) · [**Télécharger les versions Windows classiques**](https://github.com/philippe015/Forge-Windows-11/releases)
 
 [**Télécharger la version française (Releases)**](https://github.com/philippe015/Forge-Windows-11/releases)
+
+## v0.11.0 — Performance & Stability
+- Gestionnaire : **Diagnostic GPU / RAM / VRAM** (NVIDIA, pilote, charge, température, mémoire globale, RAM, disque libre), actualisation périodique et copie du rapport. Les valeurs indisponibles ne sont pas inventées.
+- Modèles : les fichiers .download.part sont conservés après une interruption ; relancer le même bouton pour tenter la reprise HTTP. SHA-256 obligatoire avant installation. Fichier invalide mis à part sans écraser un checkpoint existant. Si le serveur refuse la reprise, l'ancien fichier est conservé et une nouvelle tentative est nécessaire. Le moteur Forge (archive non épinglée) ne reprend pas les téléchargements partiels.
+- Onglet **Performance FR** : benchmark réel sur le modèle actif SDXL/SD 1.5, 1 ou 3 générations fixes, profil Rapide ou Équilibré, rapport JSON local (temps médian, GPU, CUDA, VRAM libre initiale, dimensions, étapes). Premier passage peut inclure le chargement du modèle. La famille est choisie par l'utilisateur ; aucune modification automatique du checkpoint, de la précision ou du profil GPU.
+- Garde-fou mémoire avant benchmark et message d'erreur OOM ; pas de garantie que la VRAM libre suffise, ni de relance automatique.
+- Fermer Forge, installer le gestionnaire classique puis relancer pour installer l'extension. Tests CI sans GPU : parsing, logique de benchmark, calcul de reprise, vérification de hash, installateur. Reprise réseau réelle et génération CUDA à tester sur Windows. Les anciens modèles et presets restent en place.
 
 ## v0.10.1 — SDXL Base officiel (Stability AI)
 Le modèle de référence est [Stable Diffusion XL Base 1.0](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0). Cliquez sur **SDXL 1.0 OFFICIEL — installer et activer**, lisez et acceptez sa licence CreativeML Open RAIL++-M. Fermez Forge avant l'opération. Le gestionnaire télécharge le checkpoint safetensors officiel (6,94 Go), contrôle son SHA-256 publié sur la [fiche du fichier](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors), ou vérifie le fichier déjà présent sans le retélécharger. Puis il sélectionne ce modèle dans config.json pour le prochain lancement, avec sauvegarde config.json.before-forge-sdxl. Aucun autre réglage n'est modifié. Les autres modèles restent disponibles. Le Refiner est facultatif. Forge utilise son propre moteur local : inutile d'installer un second pipeline Diffusers. Les presets restent compatibles avec SDXL Base. Tests CI : configuration et sauvegarde ; téléchargement réel et génération GPU à vérifier.

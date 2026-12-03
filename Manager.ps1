@@ -29,7 +29,7 @@ if($Portable){
 }
 $Destination=[IO.Path]::GetFullPath($Destination)
 $form=New-Object Windows.Forms.Form
-$form.Text='Forge Windows 11 • v0.10.1 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
+$form.Text='Forge Windows 11 • v0.11.0 FR Cyberpunk';$form.ClientSize=New-Object Drawing.Size(680,755);$form.StartPosition='CenterScreen';$form.FormBorderStyle='FixedDialog';$form.MaximizeBox=$false;$form.AutoScroll=$true
 $form.Font=New-Object Drawing.Font('Segoe UI',10)
 if($Portable){$form.Text='Forge Windows 11 • v0.9.0 FR NOMADE'}else{$env:FORGE_PHILOU_CLASSIC='1'}
 function Label($t,$x,$y,$width,$height){$l=New-Object Windows.Forms.Label;$l.Text=$t;$l.SetBounds($x,$y,$width,$height);$form.Controls.Add($l);return $l}
@@ -65,8 +65,8 @@ $models=Button 'Modèles photoréalistes (RealVisXL / Juggernaut / Realistic Vis
 $footer=Label 'Installation communautaire • Forge officiel par lllyasviel • local uniquement par défaut' 20 734 640 32
 $themeOn=$null;$themeOff=$null
 if(-not $Portable){
- $form.ClientSize=New-Object Drawing.Size(900,680)
- $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.10.1'
+ $form.ClientSize=New-Object Drawing.Size(900,730)
+ $form.Text='FORGE // Cyberpunk Edition — by Philou Cyberpunk • v0.11.0'
  $form.BackColor=[Drawing.ColorTranslator]::FromHtml('#090E19')
  $form.ForeColor=[Drawing.ColorTranslator]::FromHtml('#E5EDF8')
  $form.Font=New-Object Drawing.Font('Segoe UI',10)
@@ -109,7 +109,8 @@ if(-not $Portable){
  $logs.SetBounds(674,544,200,38)
  $versions.SetBounds(464,592,410,38)
  $footer.Text='PHILOU CYBERPUNK / ÉDITION COMMUNAUTAIRE  •  moteur Forge officiel : lllyasviel'
- $footer.SetBounds(26,646,850,24)
+ $diagnostic=Button 'Diagnostic GPU / RAM / VRAM' 26 646 410 {OpenDiagnostic}
+ $footer.SetBounds(26,696,850,24)
  foreach($control in $form.Controls){
   if($control -is [Windows.Forms.Button]){
    $control.FlatStyle='Flat'
@@ -209,6 +210,15 @@ function LaunchForge {try{
   return
  }
 $r=Join-Path (RootPath) 'Forge';if(-not (Test-Path -LiteralPath (Join-Path $r 'run.bat'))){throw 'Installez Forge d’’abord.'};Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList '/d /c run.bat' -WorkingDirectory $r}catch{ErrorBox $_}}
+function OpenDiagnostic {
+ try{
+  $scriptPath=Join-Path $PSScriptRoot 'Diagnostic.ps1'
+  $r=RootPath
+  $cmd="& '"+$scriptPath.Replace("'","''")+"' -Destination '"+$r.Replace("'","''")+"'"
+  $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+  Start-Process -FilePath "$PSHOME\powershell.exe" -ArgumentList @('-NoProfile','-STA','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded)
+ }catch{ErrorBox $_}
+}
 function OpenData($rel){try{$file=Join-Path (RootPath) $rel;if(-not (Test-Path -LiteralPath $file)){throw 'Ce fichier ou dossier n’’existe pas encore.'};if($rel -eq 'maintenance.log'){Start-Process notepad.exe -ArgumentList ('"'+$file+'"')}else{Invoke-Item -LiteralPath $file}}catch{ErrorBox $_}}
 $timer=New-Object Windows.Forms.Timer;$timer.Interval=500
 $timer.Add_Tick({if($script:process -and $script:process.HasExited){$timer.Stop();$rc=$script:process.ExitCode;$script:process.Dispose();$script:process=$null;foreach($c in $controls){$c.Enabled=$true};RefreshStatus;if($rc -eq 0){$status.Text='Opération terminée.';if($script:launchAfter){LaunchForge}}else{$detail=if($script:errorFile -and (Test-Path -LiteralPath $script:errorFile)){Get-Content -LiteralPath $script:errorFile -Raw -Encoding UTF8}else{"Échec (code $rc). Consultez le journal."};ErrorBox $detail};if($script:errorFile){Remove-Item -LiteralPath $script:errorFile -Force -ErrorAction SilentlyContinue;$script:errorFile=$null};$script:launchAfter=$false}})

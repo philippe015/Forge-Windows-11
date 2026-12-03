@@ -59,6 +59,25 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Studio tests failed' }
           python -m py_compile .\forge_studio.py
           if ($LASTEXITCODE -ne 0) { throw 'Studio extension syntax invalid' }
+      - name: Test performance and download helpers
+        shell: powershell
+        run: |
+          python .\benchmark_core.py
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark plan tests failed' }
+          python -m py_compile .\forge_performance.py
+          if ($LASTEXITCODE -ne 0) { throw 'Benchmark syntax invalid' }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Diagnostic.ps1 -SelfTest
+          if ($LASTEXITCODE -ne 0) { throw 'GPU telemetry test failed' }
+          . .\DownloadSupport.ps1
+          if ((Get-RemainingBytes 1000 300) -ne 700 -or (Get-RemainingBytes 1000 1200) -ne 0) { throw 'Resume space test failed' }
+          $tmp=Join-Path $env:TEMP ('forge-hash-test-'+[guid]::NewGuid().ToString('N'))
+          try {
+            Set-Content -LiteralPath $tmp -Value 'test'
+            Assert-ForgeHash $tmp (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash
+            $rejected=$false
+            try { Assert-ForgeHash $tmp ('0'*64) } catch { $rejected=$true }
+            if (-not $rejected -or (Test-Path -LiteralPath $tmp)) { throw 'Invalid hash promotion guard failed' }
+          } finally { Remove-Item -Path "$tmp*" -Force -ErrorAction SilentlyContinue }
       - name: Parse scripts and build
         shell: powershell
         run: .\build-windows.ps1
@@ -71,7 +90,7 @@ jobs:
           if (!(Test-Path (Join-Path $target 'manager\Backend.ps1'))) { throw 'Backend missing' }
           $proc = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $target 'manager\Manager.ps1')+'"'),'-SelfTest' -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw 'Manager self-test failed' }
-          foreach ($file in @('cyberpunk.css','philou.ico')) { if (!(Test-Path (Join-Path (Join-Path $target "manager") $file))) { throw "Branding missing: $file" } }
+          foreach ($file in @('cyberpunk.css','philou.ico','DownloadSupport.ps1','Diagnostic.ps1','benchmark_core.py','forge_performance.py')) { if (!(Test-Path (Join-Path (Join-Path $target "manager") $file))) { throw "Branding missing: $file" } }
           $hash = (Get-FileHash .\dist\Forge-Windows-11-Setup.exe).Hash.ToLowerInvariant()
           "$hash  Forge-Windows-11-Setup.exe" | Set-Content -Encoding ascii .\dist\SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
@@ -92,10 +111,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.10.1
+          tag=v0.11.0
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then tag="$GITHUB_REF_NAME"; fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; no overwrite."
           else
-            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Classic Windows Cyberpunk edition: official Stability AI SDXL Base 1.0 verified checkpoint installation and selection. Portable remains at v0.9.0. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
+            gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Forge Windows 11 $tag Preview" --notes "Classic Windows Cyberpunk edition: resumable checkpoint downloads, GPU/RAM diagnostics and local generation benchmark. Portable remains at v0.9.0. Preset and localization tests and Windows setup smoke test only; GPU generation not tested in CI."
           fi
